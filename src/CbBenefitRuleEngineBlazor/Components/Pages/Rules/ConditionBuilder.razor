@@ -23,12 +23,12 @@
                 <tr class="condition-row" @key="condition.Id">
                     <td>
                         <div class="condition-logic" aria-label="Condition connector">
-                            <button class="btn btn-sm condition-and @(Group.LogicalOperator == LogicalOperator.And ? "selected" : string.Empty)" type="button" @onclick="() => SetLogicalOperator(LogicalOperator.And)">AND</button>
-                            <button class="btn btn-sm condition-or @(Group.LogicalOperator == LogicalOperator.Or ? "selected" : string.Empty)" type="button" @onclick="() => SetLogicalOperator(LogicalOperator.Or)">OR</button>
+                            <button class="btn btn-sm condition-and @(Group.LogicalOperator == LogicalOperator.And ? "selected" : string.Empty)" type="button" @onclick="() => SetLogicalOperatorAsync(LogicalOperator.And)">AND</button>
+                            <button class="btn btn-sm condition-or @(Group.LogicalOperator == LogicalOperator.Or ? "selected" : string.Empty)" type="button" @onclick="() => SetLogicalOperatorAsync(LogicalOperator.Or)">OR</button>
                         </div>
                     </td>
                     <td>
-                        <select class="condition-criterion" value="@condition.CriterionCode" @onchange="args => SetCriterion(condition, args.Value?.ToString())" disabled="@(!Enabled)">
+                        <select class="condition-criterion" value="@condition.CriterionCode" @onchange="args => SetCriterionAsync(condition, args.Value?.ToString())" disabled="@(!Enabled)">
                             <option value="">Select criterion</option>
                             @foreach (var criterion in criteria)
                             {
@@ -37,12 +37,12 @@
                         </select>
                     </td>
                     <td>
-                        <select class="condition-operator" value="@condition.Operator" @onchange="args => SetOperator(condition, args.Value?.ToString())" disabled="@(!Enabled)">
+                        <select class="condition-operator" value="@condition.Operator" @onchange="args => SetOperatorAsync(condition, args.Value?.ToString())" disabled="@(!Enabled)">
                             <option value="@ConditionOperator.In">IN</option>
                             <option value="@ConditionOperator.Equals">=</option>
                         </select>
                     </td>
-                    <td><input class="condition-value" value="@condition.Value" @oninput="args => condition.Value = args.Value?.ToString() ?? string.Empty" placeholder="Enter value" disabled="@(!Enabled)" /></td>
+                    <td><input class="condition-value" value="@condition.Value" @oninput="args => SetValueAsync(condition, args.Value?.ToString())" placeholder="Enter value" disabled="@(!Enabled)" /></td>
                     <td><button class="btn btn-sm btn-outline remove-condition" type="button" title="Remove condition" @onclick="() => RemoveCondition(condition)">Remove</button></td>
                 </tr>
             }
@@ -82,40 +82,48 @@
         Group.Title = string.IsNullOrWhiteSpace(Group.Title) ? Title : Group.Title;
     }
 
-    private void AddCondition()
+    private async Task AddCondition()
     {
-        Group!.Conditions.Add(new RuleCondition());
-        _ = GroupChanged.InvokeAsync(Group);
+        Group.Conditions.Add(new RuleCondition());
+        await NotifyGroupChangedAsync();
     }
 
-    private void RemoveCondition(RuleCondition condition)
+    private async Task RemoveCondition(RuleCondition condition)
     {
-        Group!.Conditions.Remove(condition);
-        _ = GroupChanged.InvokeAsync(Group);
+        Group.Conditions.Remove(condition);
+        await NotifyGroupChangedAsync();
     }
 
-    private void SetLogicalOperator(LogicalOperator value)
+    private async Task SetLogicalOperatorAsync(LogicalOperator value)
     {
-        Group!.LogicalOperator = value;
-        _ = GroupChanged.InvokeAsync(Group);
+        Group.LogicalOperator = value;
+        await NotifyGroupChangedAsync();
     }
 
-    private void HandleLogicalOperatorChanged(ChangeEventArgs args)
-    {
-        SetLogicalOperator(Enum.TryParse<LogicalOperator>(args.Value?.ToString(), out var value) ? value : LogicalOperator.And);
-    }
+    private Task HandleLogicalOperatorChanged(ChangeEventArgs args) =>
+        SetLogicalOperatorAsync(Enum.TryParse<LogicalOperator>(args.Value?.ToString(), out var value) ? value : LogicalOperator.And);
 
-    private void SetCriterion(RuleCondition condition, string? code)
+    private async Task SetCriterionAsync(RuleCondition condition, string? code)
     {
         var selected = criteria.FirstOrDefault(item => item.Code == code);
         condition.CriterionCode = code ?? string.Empty;
         condition.CriterionName = selected.Code is null ? string.Empty : selected.Name;
+        await NotifyGroupChangedAsync();
     }
 
-    private static void SetOperator(RuleCondition condition, string? value)
+    private async Task SetOperatorAsync(RuleCondition condition, string? value)
     {
         condition.Operator = Enum.TryParse<ConditionOperator>(value, out var parsed)
             ? parsed
             : ConditionOperator.Equals;
+        await NotifyGroupChangedAsync();
     }
+
+    private async Task SetValueAsync(RuleCondition condition, string? value)
+    {
+        condition.Value = value ?? string.Empty;
+        await NotifyGroupChangedAsync();
+    }
+
+    private Task NotifyGroupChangedAsync() => GroupChanged.InvokeAsync(Group);
 }

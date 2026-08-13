@@ -61,7 +61,7 @@
             {
                 <div class="form-field">
                     <label for="rule-@field.Key">@field.Label</label>
-                    <input id="rule-@field.Key" name="rule-@field.Key" value="@GetScopeValue(field.Key)" @oninput="args => SetScopeValue(field.Key, args.Value?.ToString())" />
+                    <input id="rule-@field.Key" name="rule-@field.Key" value="@GetScopeValue(field.Key)" @oninput="args => SetScopeValueAsync(field.Key, args.Value?.ToString())" />
                 </div>
             }
             <div class="form-field">
@@ -71,21 +71,21 @@
         </div>
     </section>
 
-    <ConditionBuilder Group="@draft.IfGroup" Title="Điều kiện áp dụng (IF)" />
+    <ConditionBuilder Group="@draft.IfGroup" Title="Điều kiện áp dụng (IF)" GroupChanged="HandleIfGroupChangedAsync" />
 
     <section class="rule-section exclusion-section" aria-labelledby="exclusion-title">
         <header class="rule-section-header">
             <h3 id="exclusion-title">Trường hợp loại trừ (Exclusion)</h3>
-            <label class="switch-label"><input class="exclusion-toggle" type="checkbox" @bind="draft.ExclusionEnabled" /> Bật loại trừ</label>
+            <label class="switch-label"><input class="exclusion-toggle" type="checkbox" checked="@draft.ExclusionEnabled" @onchange="HandleExclusionChangedAsync" /> Bật loại trừ</label>
         </header>
-        <ConditionBuilder Group="@draft.ExclusionGroup" Title="Điều kiện loại trừ" Enabled="@draft.ExclusionEnabled" />
+        <ConditionBuilder Group="@draft.ExclusionGroup" Title="Điều kiện loại trừ" Enabled="@draft.ExclusionEnabled" GroupChanged="HandleExclusionGroupChangedAsync" />
         @if (!draft.ExclusionEnabled)
         {
             <p class="placeholder-note">Exclusion is disabled; its rows are not validated on activation.</p>
         }
     </section>
 
-    <ResultAttributeEditor Attributes="@draft.ResultAttributes" />
+    <ResultAttributeEditor Attributes="@draft.ResultAttributes" AttributesChanged="HandleResultAttributesChangedAsync" />
 
     <section class="payment-information rule-section" aria-labelledby="payment-information-title">
         <header class="rule-section-header"><h3 id="payment-information-title">Payment Information</h3></header>
@@ -110,6 +110,9 @@
 
     [Parameter]
     public EventCallback<BenefitRule> Saved { get; set; }
+
+    [Parameter]
+    public EventCallback<BenefitRule> DraftChanged { get; set; }
 
     [Parameter]
     public EventCallback Cancelled { get; set; }
@@ -159,15 +162,31 @@
         }
     }
 
-    private void HandleRuleNameChanged(ChangeEventArgs args) => draft.RuleName = args.Value?.ToString() ?? string.Empty;
+    private async Task HandleRuleNameChanged(ChangeEventArgs args)
+    {
+        draft.RuleName = args.Value?.ToString() ?? string.Empty;
+        await NotifyDraftChangedAsync();
+    }
 
-    private void HandleCategoryChanged(ChangeEventArgs args) => draft.RuleCategory = args.Value?.ToString() ?? "Benefit";
+    private async Task HandleCategoryChanged(ChangeEventArgs args)
+    {
+        draft.RuleCategory = args.Value?.ToString() ?? "Benefit";
+        await NotifyDraftChangedAsync();
+    }
 
-    private void HandleFrequencyChanged(ChangeEventArgs args) => draft.Frequency = args.Value?.ToString();
+    private async Task HandleFrequencyChanged(ChangeEventArgs args)
+    {
+        draft.Frequency = args.Value?.ToString();
+        await NotifyDraftChangedAsync();
+    }
 
-    private void HandleOwnerChanged(ChangeEventArgs args) => draft.Owner = args.Value?.ToString();
+    private async Task HandleOwnerChanged(ChangeEventArgs args)
+    {
+        draft.Owner = args.Value?.ToString();
+        await NotifyDraftChangedAsync();
+    }
 
-    private void HandleBenefitChanged(ChangeEventArgs args)
+    private async Task HandleBenefitChanged(ChangeEventArgs args)
     {
         var code = args.Value?.ToString() ?? string.Empty;
         var benefit = benefitOptions.FirstOrDefault(item => item.Code == code);
@@ -177,12 +196,26 @@
         draft.BenefitType = benefit?.BenefitType ?? BenefitType.Cash;
         if (string.IsNullOrWhiteSpace(draft.Frequency))
             draft.Frequency = benefit?.Frequency;
+        await NotifyDraftChangedAsync();
     }
 
-    private void HandleEffectiveDateChanged(ChangeEventArgs args)
+    private async Task HandleEffectiveDateChanged(ChangeEventArgs args)
     {
         draft.EffectiveFrom = DateOnly.TryParse(args.Value?.ToString(), out var date) ? date : null;
+        await NotifyDraftChangedAsync();
     }
+
+    private async Task HandleExclusionChangedAsync(ChangeEventArgs args)
+    {
+        draft.ExclusionEnabled = args.Value is bool enabled && enabled;
+        await NotifyDraftChangedAsync();
+    }
+
+    private Task HandleIfGroupChangedAsync(RuleConditionGroup group) => NotifyDraftChangedAsync();
+
+    private Task HandleExclusionGroupChangedAsync(RuleConditionGroup group) => NotifyDraftChangedAsync();
+
+    private Task HandleResultAttributesChangedAsync(IList<RuleResultAttribute> attributes) => NotifyDraftChangedAsync();
 
     private string? GetScopeValue(string key) => key switch
     {
@@ -195,7 +228,7 @@
         _ => null
     };
 
-    private void SetScopeValue(string key, string? value)
+    private async Task SetScopeValueAsync(string key, string? value)
     {
         switch (key)
         {
@@ -206,7 +239,10 @@
             case "department": draft.Department = value; break;
             case "pay-group": draft.PayGroup = value; break;
         }
+        await NotifyDraftChangedAsync();
     }
+
+    private Task NotifyDraftChangedAsync() => DraftChanged.InvokeAsync(Clone(draft));
 
     private async Task SaveAsync()
     {

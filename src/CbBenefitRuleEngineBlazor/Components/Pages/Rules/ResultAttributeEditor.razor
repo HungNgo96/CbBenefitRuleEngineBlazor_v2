@@ -15,16 +15,16 @@
             @foreach (var result in Attributes!)
             {
                 <tr class="result-row" @key="result.Id">
-                    <td><input class="result-attribute" value="@result.Attribute" @oninput="args => SetAttribute(result, args)" placeholder="Attribute" /></td>
+                    <td><input class="result-attribute" value="@result.Attribute" @oninput="args => SetAttributeAsync(result, args)" placeholder="Attribute" /></td>
                     <td>
-                        <select class="result-method" value="@result.DeterminationMethod" @onchange="args => SetMethod(result, args)">
+                        <select class="result-method" value="@result.DeterminationMethod" @onchange="args => SetMethodAsync(result, args)">
                             <option>Fixed value</option>
                             <option>Formula</option>
                             <option>From parameter</option>
                         </select>
                     </td>
-                    <td><input class="result-value" value="@result.Value" @oninput="args => SetValue(result, args)" placeholder="Value" /></td>
-                    <td><input class="result-unit" value="@result.Unit" @oninput="args => SetUnit(result, args)" placeholder="Unit" /></td>
+                    <td><input class="result-value" value="@result.Value" @oninput="args => SetValueAsync(result, args)" placeholder="Value" /></td>
+                    <td><input class="result-unit" value="@result.Unit" @oninput="args => SetUnitAsync(result, args)" placeholder="Unit" /></td>
                     <td><button class="btn btn-sm btn-outline remove-result" type="button" @onclick="() => RemoveResult(result)">Remove</button></td>
                 </tr>
             }
@@ -54,22 +54,38 @@
         }
     }
 
-    private static void SetAttribute(RuleResultAttribute attribute, ChangeEventArgs args) => attribute.Attribute = args.Value?.ToString() ?? string.Empty;
+    private async Task SetAttributeAsync(RuleResultAttribute attribute, ChangeEventArgs args)
+    {
+        attribute.Attribute = args.Value?.ToString() ?? string.Empty;
+        await NotifyAttributesChangedAsync();
+    }
 
-    private static void SetMethod(RuleResultAttribute attribute, ChangeEventArgs args) => attribute.DeterminationMethod = args.Value?.ToString() ?? string.Empty;
+    private async Task SetMethodAsync(RuleResultAttribute attribute, ChangeEventArgs args)
+    {
+        attribute.DeterminationMethod = args.Value?.ToString() ?? string.Empty;
+        await NotifyAttributesChangedAsync();
+    }
 
-    private static void SetValue(RuleResultAttribute attribute, ChangeEventArgs args) => attribute.Value = args.Value?.ToString() ?? string.Empty;
+    private async Task SetValueAsync(RuleResultAttribute attribute, ChangeEventArgs args)
+    {
+        attribute.Value = args.Value?.ToString() ?? string.Empty;
+        await NotifyAttributesChangedAsync();
+    }
 
-    private static void SetUnit(RuleResultAttribute attribute, ChangeEventArgs args) => attribute.Unit = args.Value?.ToString();
+    private async Task SetUnitAsync(RuleResultAttribute attribute, ChangeEventArgs args)
+    {
+        attribute.Unit = args.Value?.ToString();
+        await NotifyAttributesChangedAsync();
+    }
 
-    private void AddResult()
+    private async Task AddResult()
     {
         Attributes!.Add(new RuleResultAttribute());
         errorMessage = string.Empty;
-        _ = AttributesChanged.InvokeAsync(Attributes);
+        await NotifyAttributesChangedAsync();
     }
 
-    private void RemoveResult(RuleResultAttribute attribute)
+    private async Task RemoveResult(RuleResultAttribute attribute)
     {
         if (Attributes!.Count == 1)
         {
@@ -78,6 +94,8 @@
         }
 
         Attributes.Remove(attribute);
-        _ = AttributesChanged.InvokeAsync(Attributes);
+        await NotifyAttributesChangedAsync();
     }
+
+    private Task NotifyAttributesChangedAsync() => AttributesChanged.InvokeAsync(Attributes);
 }

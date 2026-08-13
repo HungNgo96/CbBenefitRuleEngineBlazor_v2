@@ -42,7 +42,7 @@ else
             <div class="alert @(isError ? "alert-danger" : "alert-success")" role="alert">@message</div>
         }
 
-        <BenefitRuleEditor Rule="@workingRule" Saved="HandleEditorSavedAsync" Cancelled="CloseAsync" />
+        <BenefitRuleEditor Rule="@workingRule" Saved="HandleEditorSavedAsync" DraftChanged="HandleDraftChangedAsync" Cancelled="CloseAsync" />
     </section>
 }
 
@@ -96,6 +96,12 @@ else
         isLoading = false;
     }
 
+    private Task HandleDraftChangedAsync(BenefitRule rule)
+    {
+        workingRule = Clone(rule);
+        return Task.CompletedTask;
+    }
+
     private async Task HandleEditorSavedAsync(BenefitRule rule)
     {
         try
@@ -124,10 +130,7 @@ else
 
         try
         {
-            if (workingRule.Id == Guid.Empty)
-            {
-                workingRule = await RuleService.SaveDraftAsync(workingRule, CancellationToken.None);
-            }
+            workingRule = await RuleService.SaveDraftAsync(workingRule, CancellationToken.None);
             await RuleService.ActivateAsync(workingRule.Id, CancellationToken.None);
             workingRule = await RuleService.GetAsync(workingRule.Id, CancellationToken.None);
             ShowMessage("Rule activated", false);

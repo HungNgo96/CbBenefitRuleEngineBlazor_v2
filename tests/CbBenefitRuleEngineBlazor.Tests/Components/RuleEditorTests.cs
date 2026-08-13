@@ -114,6 +114,92 @@ public sealed class RuleEditorTests
     }
 
     [Fact]
+    public async Task BenefitRuleDetail_ToolbarSaveDraftUsesCurrentEditedDraft()
+    {
+        using var ctx = new BunitContext();
+        var store = new InMemoryAppStore();
+        ctx.Services.AddSingleton(store);
+        ctx.Services.AddScoped<IBenefitRuleService, MockBenefitRuleService>();
+        ctx.Services.AddScoped<ICatalogService, MockCatalogService>();
+        var service = new MockBenefitRuleService(store);
+        var rule = MockSeedData.NewDraftRule();
+        rule.Id = Guid.NewGuid();
+        var cut = ctx.RenderComponent<BenefitRuleDetail>(p => p.Add(x => x.Rule, rule));
+
+        cut.Find("input[name='rule-name']").Input("Edited from toolbar");
+        cut.Find("button.save-draft").Click();
+
+        var saved = await service.GetAsync(rule.Id, CancellationToken.None);
+        saved!.RuleName.Should().Be("Edited from toolbar");
+        saved.Status.Should().Be(RuleStatus.Draft);
+    }
+
+    [Fact]
+    public async Task BenefitRuleDetail_ToolbarActivateUsesCurrentEditedDraft()
+    {
+        using var ctx = new BunitContext();
+        var store = new InMemoryAppStore();
+        ctx.Services.AddSingleton(store);
+        ctx.Services.AddScoped<IBenefitRuleService, MockBenefitRuleService>();
+        ctx.Services.AddScoped<ICatalogService, MockCatalogService>();
+        var service = new MockBenefitRuleService(store);
+        var rule = MockSeedData.NewDraftRule();
+        var savedRule = await service.SaveDraftAsync(rule, CancellationToken.None);
+        var cut = ctx.RenderComponent<BenefitRuleDetail>(p => p.Add(x => x.Rule, savedRule));
+
+        cut.Find("input[name='rule-name']").Input("Edited before activation");
+        cut.Find("button.activate-rule").Click();
+
+        var saved = await service.GetAsync(savedRule.Id, CancellationToken.None);
+        saved!.RuleName.Should().Be("Edited before activation");
+        saved.Status.Should().Be(RuleStatus.Active);
+    }
+
+    [Fact]
+    public void RulePreview_UsesExclusionAndConnector()
+    {
+        var rule = MockSeedData.NewDraftRule();
+        rule.ExclusionEnabled = true;
+        rule.ExclusionGroup.LogicalOperator = LogicalOperator.And;
+        rule.ExclusionGroup.Conditions =
+        [
+            new RuleCondition { CriterionName = "Maternity Leave", Value = "Có" },
+            new RuleCondition { CriterionName = "Probation", Value = "Có" }
+        ];
+
+        var preview = CbBenefitRuleEngineBlazor.Application.Contracts.RulePreviewFormatter.Format(rule);
+
+        preview.Should().Contain("loại trừ: có Maternity Leave là Có và có Probation là Có");
+        preview.Should().NotContain("loại trừ: có Maternity Leave là Có hoặc có Probation là Có");
+    }
+
+    [Fact]
+    public void BenefitRuleEditor_RefreshesSiblingPreviewAfterConditionEdit()
+    {
+        using var ctx = new BunitContext();
+        ctx.Services.AddSingleton<InMemoryAppStore>();
+        ctx.Services.AddScoped<ICatalogService, MockCatalogService>();
+        var cut = ctx.RenderComponent<BenefitRuleEditor>(p => p.Add(x => x.Rule, MockSeedData.NewDraftRule()));
+
+        cut.Find("input.condition-value").Input("Preview changed immediately");
+
+        cut.Find(".preview-copy").TextContent.Should().Contain("Preview changed immediately");
+    }
+
+    [Fact]
+    public void BenefitRuleEditor_RefreshesSiblingPreviewAfterResultEdit()
+    {
+        using var ctx = new BunitContext();
+        ctx.Services.AddSingleton<InMemoryAppStore>();
+        ctx.Services.AddScoped<ICatalogService, MockCatalogService>();
+        var cut = ctx.RenderComponent<BenefitRuleEditor>(p => p.Add(x => x.Rule, MockSeedData.NewDraftRule()));
+
+        cut.Find("input.result-value").Input("Updated result");
+
+        cut.Find(".preview-copy").TextContent.Should().Contain("Updated result");
+    }
+
+    [Fact]
     public void BenefitRuleDetail_ShowsStatefulToolbarAndDisablesSyncForDraft()
     {
         using var ctx = new BunitContext();

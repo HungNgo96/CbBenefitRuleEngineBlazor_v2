@@ -51,7 +51,8 @@ public static class RulePreviewFormatter
                 .ToArray();
             if (exclusions.Length > 0)
             {
-                preview += $" Tuy nhiên, nhân viên sẽ KHÔNG được hưởng nếu thuộc trường hợp loại trừ: {string.Join(" hoặc ", exclusions)}.";
+                var exclusionConnector = rule.ExclusionGroup.LogicalOperator == LogicalOperator.And ? " và " : " hoặc ";
+                preview += $" Tuy nhiên, nhân viên sẽ KHÔNG được hưởng nếu thuộc trường hợp loại trừ: {string.Join(exclusionConnector, exclusions)}.";
             }
         }
 
