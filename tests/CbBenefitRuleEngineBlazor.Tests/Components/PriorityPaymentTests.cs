@@ -51,6 +51,19 @@ public sealed class PriorityPaymentTests
     }
 
     [Fact]
+    public void PaymentInformationValidator_RejectsOnlyEmptyConditionGroupIds()
+    {
+        var value = MockSeedData.NewPaymentInformation();
+        value.ConditionGroup = string.Empty;
+        value.ConditionGroupId = null;
+        value.ConditionGroupIds = [Guid.Empty];
+
+        var result = PaymentInformationValidator.Validate(value);
+
+        result.Errors.Should().Contain(error => error.Code == "ConditionGroupRequired");
+    }
+
+    [Fact]
     public async Task PaymentInformationService_RejectsDuplicateRuleConditionScope()
     {
         var service = new MockPaymentInformationService(new InMemoryAppStore());
@@ -63,6 +76,23 @@ public sealed class PriorityPaymentTests
 
         await action.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("*already exists*");
+    }
+
+    [Fact]
+    public async Task PaymentInformationService_RejectsDuplicateWhenConditionGroupUsesTextInsteadOfId()
+    {
+        var store = new InMemoryAppStore();
+        var service = new MockPaymentInformationService(store);
+        var first = MockSeedData.NewPaymentInformation();
+        var second = MockSeedData.NewPaymentInformation();
+        second.Id = Guid.NewGuid();
+        second.ConditionGroupId = null;
+        second.ConditionGroupIds.Clear();
+
+        await service.SaveAsync(first, CancellationToken.None);
+        var action = () => service.SaveAsync(second, CancellationToken.None);
+
+        await action.Should().ThrowAsync<InvalidOperationException>().WithMessage("*already exists*");
     }
 
     [Fact]

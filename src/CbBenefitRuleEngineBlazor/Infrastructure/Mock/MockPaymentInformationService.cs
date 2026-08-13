@@ -64,8 +64,8 @@ public sealed class MockPaymentInformationService : IPaymentInformationService
     {
         var leftIds = GetConditionGroupIds(left);
         var rightIds = GetConditionGroupIds(right);
-        if (leftIds.Count > 0 && rightIds.Count > 0)
-            return leftIds.Overlaps(rightIds);
+        if (leftIds.Count > 0 && rightIds.Count > 0 && leftIds.Overlaps(rightIds))
+            return true;
 
         return !string.IsNullOrWhiteSpace(left.ConditionGroup) &&
                string.Equals(left.ConditionGroup.Trim(), right.ConditionGroup.Trim(), StringComparison.OrdinalIgnoreCase);
