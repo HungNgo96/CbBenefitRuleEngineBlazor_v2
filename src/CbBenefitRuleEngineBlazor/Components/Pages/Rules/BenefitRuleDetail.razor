@@ -3,6 +3,7 @@
 @using CbBenefitRuleEngineBlazor.Application.Abstractions
 @using CbBenefitRuleEngineBlazor.Domain.Entities
 @using CbBenefitRuleEngineBlazor.Domain.Enums
+@using PaymentInformationEntity = CbBenefitRuleEngineBlazor.Domain.Entities.PaymentInformation
 @inject IBenefitRuleService RuleService
 @inject NavigationManager Navigation
 
@@ -85,7 +86,13 @@ else
                 RuleName = "New Benefit Rule",
                 IfGroup = new RuleConditionGroup { Title = "Điều kiện áp dụng (IF)", Conditions = [new RuleCondition()] },
                 ExclusionGroup = new RuleConditionGroup { Title = "Trường hợp loại trừ (Exclusion)" },
-                ResultAttributes = [new RuleResultAttribute()]
+                ResultAttributes = [new RuleResultAttribute()],
+                PaymentInformation = new PaymentInformationEntity
+                {
+                    PaymentMethod = "On-cycle",
+                    PayrollSubPeriod = "Tháng hiện tại – Kỳ chính",
+                    ConditionGroup = "Điều kiện áp dụng (IF)"
+                }
             };
         }
         else
@@ -221,6 +228,19 @@ else
             Id = attribute.Id, Attribute = attribute.Attribute, DeterminationMethod = attribute.DeterminationMethod,
             Value = attribute.Value, Unit = attribute.Unit
         }).ToList(),
-        PaymentTrigger = source.PaymentTrigger
+        PaymentTrigger = source.PaymentTrigger,
+        PaymentInformation = source.PaymentInformation is null ? null : new PaymentInformationEntity
+        {
+            Id = source.PaymentInformation.Id, RuleId = source.PaymentInformation.RuleId, RuleCode = source.PaymentInformation.RuleCode,
+            RuleName = source.PaymentInformation.RuleName, ConditionGroupId = source.PaymentInformation.ConditionGroupId,
+            ConditionGroupIds = source.PaymentInformation.ConditionGroupIds.ToList(), ConditionGroup = source.PaymentInformation.ConditionGroup,
+            OrganizationCompany = source.PaymentInformation.OrganizationCompany, OrganizationLegalEntity = source.PaymentInformation.OrganizationLegalEntity,
+            OrganizationBusinessUnit = source.PaymentInformation.OrganizationBusinessUnit, OrganizationDivision = source.PaymentInformation.OrganizationDivision,
+            OrganizationDepartment = source.PaymentInformation.OrganizationDepartment, OrganizationPayGroup = source.PaymentInformation.OrganizationPayGroup,
+            PaymentMethod = source.PaymentInformation.PaymentMethod, PayrollSubPeriod = source.PaymentInformation.PayrollSubPeriod,
+            FromDate = source.PaymentInformation.FromDate, ToDate = source.PaymentInformation.ToDate, IsRecurring = source.PaymentInformation.IsRecurring,
+            Frequency = source.PaymentInformation.Frequency, RecurrenceRule = source.PaymentInformation.RecurrenceRule,
+            UpdatedAt = source.PaymentInformation.UpdatedAt, UpdatedBy = source.PaymentInformation.UpdatedBy
+        }
     };
 }

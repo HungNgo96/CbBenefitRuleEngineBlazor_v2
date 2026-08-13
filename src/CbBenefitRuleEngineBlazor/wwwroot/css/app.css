@@ -606,6 +606,48 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     justify-content: flex-end;
 }
 
+.priority-rows {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+
+.priority-rows-head, .priority-row {
+    align-items: center;
+    display: grid;
+    gap: 10px;
+    grid-template-columns: 32px 110px minmax(0, 1fr) 36px;
+    padding: 9px 10px;
+}
+
+.priority-rows-head {
+    color: var(--color-text-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.priority-row {
+    border-top: 1px solid var(--color-border-soft);
+}
+
+.priority-row:first-child { border-top: 0; }
+.priority-row.dragging { opacity: .4; }
+.drag-handle { color: var(--color-text-muted); cursor: grab; font-size: 18px; text-align: center; }
+.priority-input, .priority-rule { border: 1px solid var(--color-border); border-radius: var(--radius-md); min-height: 36px; padding: 7px 9px; width: 100%; }
+.priority-input.duplicate { background: var(--color-danger-soft); border-color: var(--color-danger); color: var(--color-danger); font-weight: 700; }
+.priority-duplicate { background: #fffaf9; }
+.priority-details-field { margin-top: 18px; }
+.strategy-hint { background: var(--color-surface-muted); border: 1px solid var(--color-border-soft); border-radius: var(--radius-md); color: var(--color-text-secondary); font-size: 12px; margin: 0; padding: 9px 11px; }
+.priority-details-field > .btn { margin-top: 10px; }
+.rule-summary-card { background: var(--color-primary-soft); border: 1px solid #dbe8fb; border-radius: var(--radius-md); display: flex; gap: 10px; justify-content: space-between; margin: 14px 0; padding: 12px 14px; }
+.condition-group-options { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.scope-box { background: var(--color-surface-muted); border: 1px solid var(--color-border-soft); border-radius: var(--radius-md); margin: 16px 0; padding: 14px; }
+.cell-sub { color: var(--color-text-muted); font-size: 12px; margin-top: 3px; }
+
+@media (max-width: 760px) {
+    .priority-rows-head, .priority-row { grid-template-columns: 24px 80px minmax(0, 1fr) 32px; }
+}
+
 /* States */
 .loading-state, .empty-state, .error-state {
     align-items: center;

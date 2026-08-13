@@ -1,0 +1,205 @@
+@page "/priority-settings"
+@using CbBenefitRuleEngineBlazor.Application.Abstractions
+@using CbBenefitRuleEngineBlazor.Application.Contracts
+@using CbBenefitRuleEngineBlazor.Application.Validation
+@using CbBenefitRuleEngineBlazor.Domain.Entities
+@inject IPriorityService PriorityService
+@inject IBenefitRuleService RuleService
+
+<PageTitle>Priority Settings</PageTitle>
+
+<section class="catalog-page priority-settings-page" aria-labelledby="priority-settings-title">
+    <header class="page-header">
+        <div>
+            <p class="page-kicker">C&amp;B Configuration</p>
+            <h1 id="priority-settings-title">Thiết lập Độ ưu tiên cho Quy tắc Đãi ngộ</h1>
+        </div>
+        <button class="btn btn-primary create-priority-set" type="button" @onclick="OpenCreate">＋ Create</button>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(message))
+    {
+        <div class="alert @(isError ? "alert-danger" : "alert-success")" role="alert">@message</div>
+    }
+
+    <div class="toolbar">
+        <input class="search-input priority-search" placeholder="Tìm Code, Tên..." value="@search" @oninput="Search" />
+    </div>
+
+    <div class="table-wrap">
+        <table class="table data-table priority-set-table">
+            <thead><tr><th>Code</th><th>Tên</th><th>Số Rule đã thiết lập</th><th>Chiến lược áp dụng</th><th>Ghi chú</th><th>Cập nhật lần cuối</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var item in FilteredSets)
+                {
+                    <tr class="priority-set-row" @key="item.Id">
+                        <td>@item.Code</td><td>@item.Name</td><td>@item.Details.Count</td><td>@item.MatchStrategy</td><td>@item.Note</td>
+                        <td>@item.UpdatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td><button class="btn btn-sm btn-outline edit-priority-set" type="button" @onclick="() => OpenEdit(item)">Edit</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (editorOpen)
+    {
+        <section class="card priority-form" aria-labelledby="priority-form-title">
+            <header class="rule-section-header"><h2 id="priority-form-title">@(editing.Id == Guid.Empty ? "Thêm mới Độ ưu tiên" : "Chỉnh sửa Độ ưu tiên")</h2></header>
+            <div class="form-grid">
+                <div class="form-field"><label for="priority-code">Code</label><input id="priority-code" name="priority-code" value="@editing.Code" readonly /></div>
+                <div class="form-field"><label for="priority-name">Tên <span class="required">*</span></label><input id="priority-name" name="priority-name" value="@editing.Name" @oninput="UpdateName" /></div>
+                <div class="form-field full-width">
+                    <label for="priority-strategy">Chiến lược áp dụng khi thoả nhiều Rule <span class="required">*</span></label>
+                    <select id="priority-strategy" name="priority-strategy" value="@editing.MatchStrategy" @onchange="UpdateStrategy">
+                        <option value="FirstMatch">FirstMatch — Rule đầu tiên thoả điều kiện theo Priority</option>
+                        <option value="HighestPriority">HighestPriority — Rule có Priority nhỏ nhất</option>
+                        <option value="AllMatch">AllMatch — Áp dụng đồng thời tất cả Rule</option>
+                    </select>
+                    <p class="strategy-hint">@StrategyHint</p>
+                </div>
+            </div>
+
+            <div class="form-field priority-details-field">
+                <label>Chi tiết độ ưu tiên theo Benefit Rule <span class="required">*</span></label>
+                <div class="priority-rows-head"><span>↕</span><span>Độ ưu tiên</span><span>Benefit Rule</span><span></span></div>
+                <div class="priority-rows">
+                    @for (var index = 0; index < editing.Details.Count; index++)
+                    {
+                        var rowIndex = index;
+                        var row = editing.Details[index];
+                        <div class="priority-row @(IsDuplicate(row.Priority) ? "priority-duplicate" : string.Empty)" draggable="true" @ondragstart="() => StartDrag(rowIndex)" @ondragover:preventDefault @ondrop="() => Drop(rowIndex)">
+                            <span class="drag-handle" title="Kéo để sắp xếp lại">⠿</span>
+                            <input class="priority-input @(IsDuplicate(row.Priority) ? "duplicate" : string.Empty)" type="number" min="1" value="@row.Priority" @oninput="args => UpdatePriority(rowIndex, args.Value?.ToString())" />
+                            <select class="priority-rule" value="@row.Rule" @onchange="args => UpdateRule(rowIndex, args.Value?.ToString())">
+                                <option value="">Chọn Benefit Rule</option>
+                                @foreach (var rule in ruleOptions)
+                                {
+                                    <option value="@rule.RuleCode">@rule.RuleCode - @rule.RuleName</option>
+                                }
+                            </select>
+                            <button class="btn btn-sm btn-outline remove-priority-row" type="button" @onclick="() => RemoveRow(rowIndex)" aria-label="Remove priority row">×</button>
+                        </div>
+                    }
+                </div>
+                <button class="btn btn-sm btn-outline add-priority-row" type="button" @onclick="AddRow">＋ Thêm dòng</button>
+                @if (HasDuplicatePriority)
+                {
+                    <div class="alert alert-danger duplicate-warning" role="alert">Có Priority bị trùng — vui lòng kiểm tra lại các dòng được tô đỏ.@(editing.MatchStrategy == "AllMatch" ? " Với AllMatch, cảnh báo này không chặn lưu." : string.Empty)</div>
+                }
+                <p class="placeholder-note">Kéo biểu tượng ⠿ để sắp xếp lại thứ tự — Priority sẽ tự đánh số lại theo vị trí mới.</p>
+            </div>
+
+            <div class="form-field"><label for="priority-note">Ghi chú</label><textarea id="priority-note" name="priority-note" value="@editing.Note" @oninput="UpdateNote"></textarea></div>
+            <div class="rule-editor-actions"><button class="btn btn-secondary cancel-priority" type="button" @onclick="CloseEditor">Cancel</button><button class="btn btn-primary save-priority" type="button" @onclick="Save">Save</button></div>
+        </section>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<RulePrioritySet> sets = Array.Empty<RulePrioritySet>();
+    private IReadOnlyList<BenefitRuleListItem> ruleOptions = Array.Empty<BenefitRuleListItem>();
+    private RulePrioritySet editing = new();
+    private string search = string.Empty;
+    private string message = string.Empty;
+    private bool isError;
+    private bool editorOpen;
+    private int? dragSourceIndex;
+
+    private IEnumerable<RulePrioritySet> FilteredSets => sets.Where(item => string.IsNullOrWhiteSpace(search) || $"{item.Code} {item.Name}".Contains(search, StringComparison.OrdinalIgnoreCase));
+    private bool HasDuplicatePriority => editing.Details.GroupBy(row => row.Priority).Any(group => group.Count() > 1);
+    private string StrategyHint => editing.MatchStrategy switch
+    {
+        "HighestPriority" => "Hệ thống áp dụng Rule thoả điều kiện có Priority nhỏ nhất.",
+        "AllMatch" => "Tất cả Rule thoả điều kiện được áp dụng đồng thời.",
+        _ => "Hệ thống dừng ở Rule đầu tiên thoả điều kiện theo thứ tự Priority."
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        try
+        {
+            ruleOptions = (await RuleService.SearchAsync(new PageQuery(1, 100), CancellationToken.None)).Items;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            message = exception.Message;
+            isError = true;
+        }
+    }
+
+    private async Task LoadAsync() => sets = await PriorityService.GetAllAsync(CancellationToken.None);
+    private void Search(ChangeEventArgs args) => search = args.Value?.ToString() ?? string.Empty;
+    private void OpenCreate()
+    {
+        editing = new RulePrioritySet { Code = $"{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}" , Details = [new RulePriorityEntry { Priority = 1 }] };
+        editorOpen = true;
+        message = string.Empty;
+    }
+    private void OpenEdit(RulePrioritySet value) { editing = Clone(value); editorOpen = true; message = string.Empty; }
+    private void CloseEditor() => editorOpen = false;
+    private void UpdateName(ChangeEventArgs args) => editing.Name = args.Value?.ToString() ?? string.Empty;
+    private void UpdateStrategy(ChangeEventArgs args) => editing.MatchStrategy = args.Value?.ToString() ?? "FirstMatch";
+    private void UpdateNote(ChangeEventArgs args) => editing.Note = args.Value?.ToString();
+    private void UpdatePriority(int index, string? value) => editing.Details[index].Priority = int.TryParse(value, out var priority) ? priority : 0;
+    private void UpdateRule(int index, string? value) => editing.Details[index].Rule = value ?? string.Empty;
+    private void AddRow() => editing.Details.Add(new RulePriorityEntry { Priority = editing.Details.Count + 1 });
+    private void RemoveRow(int index)
+    {
+        if (editing.Details.Count > 1)
+            editing.Details.RemoveAt(index);
+        Renumber();
+    }
+    private void StartDrag(int index) => dragSourceIndex = index;
+    private void Drop(int destinationIndex)
+    {
+        if (dragSourceIndex is not int source || source == destinationIndex)
+            return;
+        var moved = editing.Details[source];
+        editing.Details.RemoveAt(source);
+        if (source < destinationIndex)
+            destinationIndex--;
+        editing.Details.Insert(destinationIndex, moved);
+        Renumber();
+        dragSourceIndex = null;
+    }
+    private void Renumber()
+    {
+        for (var index = 0; index < editing.Details.Count; index++)
+            editing.Details[index].Priority = index + 1;
+    }
+    private bool IsDuplicate(int priority) => priority > 0 && editing.Details.Count(row => row.Priority == priority) > 1;
+
+    private async Task Save()
+    {
+        message = string.Empty;
+        var validation = PriorityValidator.Validate(editing);
+        if (!validation.IsValid)
+        {
+            message = string.Join(" ", validation.Errors.Select(error => error.Message));
+            isError = true;
+            return;
+        }
+        try
+        {
+            await PriorityService.SaveAsync(editing, CancellationToken.None);
+            await LoadAsync();
+            editorOpen = false;
+            message = "Đã lưu Độ ưu tiên";
+            isError = false;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            message = exception.Message;
+            isError = true;
+        }
+    }
+
+    private static RulePrioritySet Clone(RulePrioritySet source) => new()
+    {
+        Id = source.Id, Code = source.Code, Name = source.Name, MatchStrategy = source.MatchStrategy, Note = source.Note,
+        UpdatedAt = source.UpdatedAt, UpdatedBy = source.UpdatedBy,
+        Details = source.Details.Select(row => new RulePriorityEntry { Id = row.Id, RuleId = row.RuleId, Rule = row.Rule, Priority = row.Priority }).ToList()
+    };
+}

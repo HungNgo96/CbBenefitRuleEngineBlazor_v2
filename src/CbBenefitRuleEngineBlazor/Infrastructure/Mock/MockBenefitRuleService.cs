@@ -1,5 +1,6 @@
 using CbBenefitRuleEngineBlazor.Application.Abstractions;
 using CbBenefitRuleEngineBlazor.Application.Contracts;
+using CbBenefitRuleEngineBlazor.Application.Validation;
 using CbBenefitRuleEngineBlazor.Domain.Entities;
 using CbBenefitRuleEngineBlazor.Domain.Enums;
 
@@ -62,6 +63,28 @@ public sealed class MockBenefitRuleService : IBenefitRuleService
             saved.Status = RuleStatus.Draft;
             saved.UpdatedAt = DateTime.UtcNow;
             saved.UpdatedBy = "System User";
+            if (saved.BenefitType == BenefitType.Cash)
+            {
+                if (saved.PaymentInformation is null)
+                    throw new InvalidOperationException("Payment Information is required for Cash benefits.");
+                saved.PaymentInformation.RuleId = saved.Id;
+                saved.PaymentInformation.RuleCode = saved.RuleCode;
+                saved.PaymentInformation.RuleName = saved.RuleName;
+                var payment = MockPaymentInformationService.Clone(saved.PaymentInformation);
+                var paymentIndex = _store.PaymentInformations.FindIndex(item => item.Id == payment.Id);
+                if (paymentIndex >= 0)
+                    _store.PaymentInformations[paymentIndex] = payment;
+                else
+                {
+                    payment.Id = Guid.NewGuid();
+                    saved.PaymentInformation.Id = payment.Id;
+                    _store.PaymentInformations.Add(payment);
+                }
+            }
+            else
+            {
+                saved.PaymentInformation = null;
+            }
             Replace(saved);
             return Task.FromResult(Clone(saved));
         }
@@ -141,6 +164,14 @@ public sealed class MockBenefitRuleService : IBenefitRuleService
             ValidateConditions(rule.ExclusionGroup, "Exclusion");
         if (rule.ResultAttributes.Count == 0)
             throw new InvalidOperationException("At least one result attribute is required.");
+        if (rule.BenefitType == BenefitType.Cash)
+        {
+            if (rule.PaymentInformation is null)
+                throw new InvalidOperationException("Payment Information is required for Cash benefits.");
+            var paymentValidation = PaymentInformationValidator.Validate(rule.PaymentInformation);
+            if (!paymentValidation.IsValid)
+                throw new InvalidOperationException(string.Join(" ", paymentValidation.Errors.Select(error => error.Message)));
+        }
         if (rule.ResultAttributes.Any(attribute => string.IsNullOrWhiteSpace(attribute.Attribute) || string.IsNullOrWhiteSpace(attribute.Value)))
             throw new InvalidOperationException("Each result attribute requires an attribute and value.");
     }
@@ -192,7 +223,8 @@ public sealed class MockBenefitRuleService : IBenefitRuleService
         ExclusionEnabled = source.ExclusionEnabled,
         ExclusionGroup = Clone(source.ExclusionGroup),
         ResultAttributes = source.ResultAttributes.Select(Clone).ToList(),
-        PaymentTrigger = source.PaymentTrigger
+        PaymentTrigger = source.PaymentTrigger,
+        PaymentInformation = source.PaymentInformation is null ? null : MockPaymentInformationService.Clone(source.PaymentInformation)
     };
 
     private static RuleConditionGroup Clone(RuleConditionGroup source) => new()

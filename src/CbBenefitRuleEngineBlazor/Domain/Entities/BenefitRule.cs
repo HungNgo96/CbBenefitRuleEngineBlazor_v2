@@ -29,4 +29,5 @@ public sealed class BenefitRule
     public RuleConditionGroup ExclusionGroup { get; set; } = new() { Title = "Trường hợp loại trừ (Exclusion)" };
     public List<RuleResultAttribute> ResultAttributes { get; set; } = [];
     public string PaymentTrigger { get; set; } = "Payroll run (placeholder)";
+    public PaymentInformation? PaymentInformation { get; set; }
 }

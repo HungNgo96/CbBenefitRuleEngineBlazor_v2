@@ -1,7 +1,9 @@
 @using CbBenefitRuleEngineBlazor.Application.Abstractions
 @using CbBenefitRuleEngineBlazor.Application.Contracts
+@using CbBenefitRuleEngineBlazor.Application.Validation
 @using CbBenefitRuleEngineBlazor.Domain.Entities
 @using CbBenefitRuleEngineBlazor.Domain.Enums
+@using PaymentInformationEntity = CbBenefitRuleEngineBlazor.Domain.Entities.PaymentInformation
 @inject ICatalogService CatalogService
 
 <section class="rule-editor" aria-labelledby="rule-editor-title">
@@ -87,11 +89,32 @@
 
     <ResultAttributeEditor Attributes="@draft.ResultAttributes" AttributesChanged="HandleResultAttributesChangedAsync" />
 
-    <section class="payment-information rule-section" aria-labelledby="payment-information-title">
-        <header class="rule-section-header"><h3 id="payment-information-title">Payment Information</h3></header>
-        <p><strong>Payment trigger:</strong> @(draft.BenefitType == BenefitType.Cash ? "Payroll run (placeholder)" : "Not applicable (placeholder)")</p>
-        <p class="placeholder-note">Cash payment setup is a placeholder for the payment configuration task.</p>
-    </section>
+    @if (draft.BenefitType == BenefitType.Cash)
+    {
+        <section class="payment-information rule-section payment-information-card" aria-labelledby="payment-information-title">
+            <header class="rule-section-header"><h3 id="payment-information-title">Payment Information</h3></header>
+            <p><strong>Payment trigger:</strong> Payroll</p>
+            @if (draft.PaymentInformation is null)
+            {
+                <div class="alert alert-danger" role="alert">Payment Information is required for Cash benefits.</div>
+            }
+            else
+            {
+                <div class="form-grid">
+                    <div class="form-field"><label for="rule-payment-method">Cách thức chi trả <span class="required">*</span></label><select id="rule-payment-method" name="rule-payment-method" value="@draft.PaymentInformation.PaymentMethod" @onchange="HandlePaymentMethodChanged"><option value="On-cycle">On-cycle — Trả cùng kỳ lương</option><option value="Off-cycle">Off-cycle — Trả ngoài lương</option></select></div>
+                    @if (draft.PaymentInformation.PaymentMethod == "On-cycle")
+                    {
+                        <div class="form-field"><label for="rule-payroll-sub-period">Kỳ lương chi tiết <span class="required">*</span></label><input id="rule-payroll-sub-period" name="rule-payroll-sub-period" value="@draft.PaymentInformation.PayrollSubPeriod" @oninput="HandlePayrollSubPeriodChanged" /></div>
+                    }
+                    else
+                    {
+                        <div class="form-field"><label for="rule-payment-from">Từ ngày <span class="required">*</span></label><input id="rule-payment-from" name="rule-payment-from" type="date" value="@draft.PaymentInformation.FromDate?.ToString("yyyy-MM-dd")" @oninput="HandlePaymentFromChanged" /></div>
+                        <div class="form-field"><label for="rule-payment-to">Đến ngày <span class="required">*</span></label><input id="rule-payment-to" name="rule-payment-to" type="date" value="@draft.PaymentInformation.ToDate?.ToString("yyyy-MM-dd")" @oninput="HandlePaymentToChanged" /></div>
+                    }
+                </div>
+            }
+        </section>
+    }
 
     <RulePreview Rule="@draft" />
 
@@ -247,10 +270,58 @@
     private async Task SaveAsync()
     {
         errorMessage = string.Empty;
+        if (draft.BenefitType == BenefitType.Cash)
+        {
+            if (draft.PaymentInformation is null)
+            {
+                errorMessage = "Payment Information is required for Cash benefits.";
+                return;
+            }
+
+            var validation = PaymentInformationValidator.Validate(draft.PaymentInformation);
+            if (!validation.IsValid)
+            {
+                errorMessage = string.Join(" ", validation.Errors.Select(error => error.Message));
+                return;
+            }
+        }
+
         await Saved.InvokeAsync(Clone(draft));
     }
 
     private Task CancelAsync() => Cancelled.InvokeAsync();
+
+    private async Task HandlePaymentMethodChanged(ChangeEventArgs args)
+    {
+        if (draft.PaymentInformation is null)
+            draft.PaymentInformation = NewPaymentInformation();
+        draft.PaymentInformation.PaymentMethod = args.Value?.ToString() ?? string.Empty;
+        await NotifyDraftChangedAsync();
+    }
+
+    private async Task HandlePayrollSubPeriodChanged(ChangeEventArgs args)
+    {
+        if (draft.PaymentInformation is null)
+            draft.PaymentInformation = NewPaymentInformation();
+        draft.PaymentInformation.PayrollSubPeriod = args.Value?.ToString();
+        await NotifyDraftChangedAsync();
+    }
+
+    private async Task HandlePaymentFromChanged(ChangeEventArgs args)
+    {
+        if (draft.PaymentInformation is null)
+            draft.PaymentInformation = NewPaymentInformation();
+        draft.PaymentInformation.FromDate = DateOnly.TryParse(args.Value?.ToString(), out var date) ? date : null;
+        await NotifyDraftChangedAsync();
+    }
+
+    private async Task HandlePaymentToChanged(ChangeEventArgs args)
+    {
+        if (draft.PaymentInformation is null)
+            draft.PaymentInformation = NewPaymentInformation();
+        draft.PaymentInformation.ToDate = DateOnly.TryParse(args.Value?.ToString(), out var date) ? date : null;
+        await NotifyDraftChangedAsync();
+    }
 
     private static BenefitRule NewLocalRule() => new()
     {
@@ -258,7 +329,15 @@
         RuleName = string.Empty,
         IfGroup = new RuleConditionGroup { Title = "Điều kiện áp dụng (IF)", Conditions = [new RuleCondition()] },
         ExclusionGroup = new RuleConditionGroup { Title = "Trường hợp loại trừ (Exclusion)" },
-        ResultAttributes = [new RuleResultAttribute()]
+        ResultAttributes = [new RuleResultAttribute()],
+        PaymentInformation = NewPaymentInformation()
+    };
+
+    private static PaymentInformationEntity NewPaymentInformation() => new()
+    {
+        PaymentMethod = "On-cycle",
+        PayrollSubPeriod = "Tháng hiện tại – Kỳ chính",
+        ConditionGroup = "Điều kiện áp dụng (IF)"
     };
 
     private static BenefitRule Clone(BenefitRule source) => new()
@@ -270,7 +349,8 @@
         Division = source.Division, Department = source.Department, PayGroup = source.PayGroup, Owner = source.Owner,
         Status = source.Status, UpdatedAt = source.UpdatedAt, UpdatedBy = source.UpdatedBy,
         IfGroup = Clone(source.IfGroup), ExclusionEnabled = source.ExclusionEnabled, ExclusionGroup = Clone(source.ExclusionGroup),
-        ResultAttributes = source.ResultAttributes.Select(Clone).ToList(), PaymentTrigger = source.PaymentTrigger
+        ResultAttributes = source.ResultAttributes.Select(Clone).ToList(), PaymentTrigger = source.PaymentTrigger,
+        PaymentInformation = source.PaymentInformation is null ? null : Clone(source.PaymentInformation)
     };
 
     private static RuleConditionGroup Clone(RuleConditionGroup source) => new()
@@ -289,6 +369,18 @@
     {
         Id = source.Id, Attribute = source.Attribute, DeterminationMethod = source.DeterminationMethod,
         Value = source.Value, Unit = source.Unit
+    };
+
+    private static PaymentInformationEntity Clone(PaymentInformationEntity source) => new()
+    {
+        Id = source.Id, RuleId = source.RuleId, RuleCode = source.RuleCode, RuleName = source.RuleName,
+        ConditionGroupId = source.ConditionGroupId, ConditionGroupIds = source.ConditionGroupIds.ToList(), ConditionGroup = source.ConditionGroup,
+        OrganizationCompany = source.OrganizationCompany, OrganizationLegalEntity = source.OrganizationLegalEntity,
+        OrganizationBusinessUnit = source.OrganizationBusinessUnit, OrganizationDivision = source.OrganizationDivision,
+        OrganizationDepartment = source.OrganizationDepartment, OrganizationPayGroup = source.OrganizationPayGroup,
+        PaymentMethod = source.PaymentMethod, PayrollSubPeriod = source.PayrollSubPeriod, FromDate = source.FromDate,
+        ToDate = source.ToDate, IsRecurring = source.IsRecurring, Frequency = source.Frequency,
+        RecurrenceRule = source.RecurrenceRule, UpdatedAt = source.UpdatedAt, UpdatedBy = source.UpdatedBy
     };
 
     private static string GetBenefitTypeLabel(BenefitType type) => type switch

@@ -1,0 +1,255 @@
+@page "/payment-information"
+@using CbBenefitRuleEngineBlazor.Application.Abstractions
+@using CbBenefitRuleEngineBlazor.Application.Contracts
+@using CbBenefitRuleEngineBlazor.Application.Validation
+@using CbBenefitRuleEngineBlazor.Domain.Entities
+@using PaymentInformationEntity = CbBenefitRuleEngineBlazor.Domain.Entities.PaymentInformation
+@inject IPaymentInformationService PaymentService
+@inject IBenefitRuleService RuleService
+
+<PageTitle>Payment Information</PageTitle>
+
+<section class="catalog-page payment-information-page" aria-labelledby="payment-information-page-title">
+    <header class="page-header">
+        <div><p class="page-kicker">C&amp;B Configuration</p><h1 id="payment-information-page-title">Thiết lập Thông tin Chi trả</h1></div>
+        <button class="btn btn-primary create-payment-information" type="button" @onclick="OpenCreate">＋ Create</button>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(message))
+    {
+        <div class="alert @(isError ? "alert-danger" : "alert-success")" role="alert">@message</div>
+    }
+
+    <div class="toolbar"><input class="search-input payment-search" placeholder="Tìm Benefit Rule, Cụm điều kiện..." value="@search" @oninput="Search" /></div>
+    <div class="table-wrap">
+        <table class="table data-table payment-information-table">
+            <thead><tr><th>Benefit Rule</th><th>Cụm điều kiện</th><th>Cách thức chi trả</th><th>Chi tiết</th><th>Cập nhật lần cuối</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var item in records.Where(MatchesSearch))
+                {
+                    <tr class="payment-information-row" @key="item.Id">
+                        <td>@(item.RuleName.Length > 0 ? item.RuleName : item.RuleCode)<div class="cell-sub">@item.RuleCode</div></td>
+                        <td>@item.ConditionGroup</td><td><span class="badge badge-neutral">@item.PaymentMethod</span></td>
+                        <td>@PaymentDetail(item)</td><td>@item.UpdatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td><button class="btn btn-sm btn-outline edit-payment-information" type="button" @onclick="() => OpenEdit(item)">Edit</button></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (editorOpen)
+    {
+        <section class="card payment-form" aria-labelledby="payment-form-title">
+            <header class="rule-section-header"><h2 id="payment-form-title">@(editing.Id == Guid.Empty ? "Thêm mới Thông tin Chi trả" : "Chỉnh sửa Thông tin Chi trả")</h2></header>
+            <div class="form-field">
+                <label for="payment-rule">Chọn Benefit Rule <span class="required">*</span></label>
+                <select id="payment-rule" name="payment-rule" value="@editing.RuleId" @onchange="HandleRuleChanged">
+                    <option value="">Chọn Benefit Rule</option>
+                    @foreach (var rule in rules)
+                    {
+                        <option value="@rule.Id">@rule.RuleName (@rule.RuleCode)</option>
+                    }
+                </select>
+            </div>
+
+            @if (selectedRule is not null)
+            {
+                <div class="rule-summary-card payment-rule-summary"><strong>@selectedRule.RuleName</strong><span>@selectedRule.RuleCode · @selectedRule.Status</span></div>
+                <div class="form-field">
+                    <label>Cụm điều kiện <span class="required">*</span></label>
+                    <div class="condition-group-options">
+                        @foreach (var group in ConditionGroups)
+                        {
+                            <label class="checkbox-option"><input class="payment-condition-group" type="checkbox" checked="@selectedConditionGroups.Contains(group.Id)" @onchange="args => ToggleConditionGroup(group, args)" /> @group.Title</label>
+                        }
+                    </div>
+                </div>
+                <div class="form-field scope-box">
+                    <label>Cơ cấu tổ chức áp dụng</label>
+                    <div class="form-grid">
+                        @foreach (var field in ScopeFields)
+                        {
+                            <div class="form-field"><label for="payment-@field.Key">@field.Label</label><input id="payment-@field.Key" name="payment-@field.Key" value="@GetScope(field.Key)" @oninput="args => UpdateScope(field.Key, args.Value?.ToString())" /></div>
+                        }
+                    </div>
+                </div>
+            }
+
+            <div class="form-grid payment-options">
+                <div class="form-field"><label for="payment-method">Cách thức chi trả <span class="required">*</span></label><select id="payment-method" name="payment-method" value="@editing.PaymentMethod" @onchange="UpdateMethod"><option value="On-cycle">On-cycle — Trả cùng kỳ lương</option><option value="Off-cycle">Off-cycle — Trả ngoài lương</option></select></div>
+                @if (IsOnCycle)
+                {
+                    <div class="form-field"><label for="payment-payroll-sub-period">Kỳ lương chi tiết (Payroll sub-period) <span class="required">*</span></label><select id="payment-payroll-sub-period" name="payment-payroll-sub-period" value="@editing.PayrollSubPeriod" @onchange="UpdateSubPeriod"><option value="">Chọn kỳ lương</option>@foreach (var value in SubPeriods) { <option value="@value">@value</option> }</select></div>
+                }
+                else
+                {
+                    <div class="form-field"><label for="payment-from-date">Từ ngày <span class="required">*</span></label><input id="payment-from-date" name="payment-from-date" type="date" value="@editing.FromDate?.ToString("yyyy-MM-dd")" @oninput="UpdateFromDate" /></div>
+                    <div class="form-field"><label for="payment-to-date">Đến ngày <span class="required">*</span></label><input id="payment-to-date" name="payment-to-date" type="date" value="@editing.ToDate?.ToString("yyyy-MM-dd")" @oninput="UpdateToDate" /></div>
+                    <div class="form-field full-width"><label class="checkbox-option"><input name="payment-recurring" type="checkbox" checked="@editing.IsRecurring" @onchange="UpdateRecurring" /> Tính định kỳ</label></div>
+                    @if (editing.IsRecurring)
+                    {
+                        <div class="form-field"><label for="payment-frequency">Tần suất <span class="required">*</span></label><select id="payment-frequency" name="payment-frequency" value="@editing.Frequency" @onchange="UpdateFrequency"><option value="">Chọn tần suất</option><option>Tháng</option><option>Quý</option><option>6 tháng 1 lần</option><option>Năm</option></select></div>
+                        <div class="form-field"><label for="payment-recurrence-rule">Quy tắc lặp lại <span class="required">*</span></label><select id="payment-recurrence-rule" name="payment-recurrence-rule" value="@editing.RecurrenceRule" @onchange="UpdateRecurrenceRule"><option value="">Chọn quy tắc</option><option>Đầu tháng - Cuối tháng</option><option>Tháng</option><option>Quý</option><option>Năm</option></select></div>
+                    }
+                }
+            </div>
+
+            @if (duplicateWarning)
+            {
+                <div class="alert alert-danger payment-duplicate-warning" role="alert">Cụm điều kiện này đã có Thông tin chi trả cho cùng phạm vi tổ chức — vui lòng sửa bản ghi hiện có.</div>
+            }
+            @if (!string.IsNullOrWhiteSpace(validationMessage))
+            {
+                <div class="alert alert-danger payment-validation" role="alert">@validationMessage</div>
+            }
+            <div class="rule-editor-actions"><button class="btn btn-secondary cancel-payment" type="button" @onclick="CloseEditor">Cancel</button><button class="btn btn-primary save-payment" type="button" @onclick="Save">Save</button></div>
+        </section>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<BenefitRuleListItem> rules = Array.Empty<BenefitRuleListItem>();
+    private IReadOnlyList<PaymentInformationEntity> records = Array.Empty<PaymentInformationEntity>();
+    private PaymentInformationEntity editing = new();
+    private BenefitRule? selectedRule;
+    private HashSet<Guid> selectedConditionGroups = [];
+    private string search = string.Empty;
+    private string message = string.Empty;
+    private string validationMessage = string.Empty;
+    private bool editorOpen;
+    private bool duplicateWarning;
+    private bool isError;
+    private bool IsOnCycle => string.Equals(editing.PaymentMethod, "On-cycle", StringComparison.OrdinalIgnoreCase);
+    private IReadOnlyList<RuleConditionGroup> ConditionGroups => selectedRule is null ? [] : new[] { selectedRule.IfGroup }.Concat(selectedRule.ExclusionEnabled ? [selectedRule.ExclusionGroup] : []).ToArray();
+    private static readonly string[] SubPeriods = ["Tháng 01/2027 – Kỳ chính", "Tháng 01/2027 – Kỳ phụ 1", "Tháng 12/2026 – Kỳ chính"];
+    private static readonly (string Key, string Label)[] ScopeFields = [("company", "Công ty (Company)"), ("legal-entity", "Pháp nhân (Legal)"), ("business-unit", "Đơn vị kinh doanh (Business Unit)"), ("division", "Khối (Division)"), ("department", "Phòng ban (Department)"), ("pay-group", "Nhóm lương (Pay Group)")];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            rules = (await RuleService.SearchAsync(new PageQuery(1, 100), CancellationToken.None)).Items;
+            var all = new List<PaymentInformationEntity>();
+            foreach (var rule in rules)
+                all.AddRange(await PaymentService.GetByRuleAsync(rule.Id, CancellationToken.None));
+            records = all;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            message = exception.Message;
+            isError = true;
+        }
+    }
+
+    private bool MatchesSearch(PaymentInformationEntity item) => string.IsNullOrWhiteSpace(search) || $"{item.RuleName} {item.RuleCode} {item.ConditionGroup}".Contains(search, StringComparison.OrdinalIgnoreCase);
+    private void Search(ChangeEventArgs args) => search = args.Value?.ToString() ?? string.Empty;
+    private void OpenCreate()
+    {
+        editing = new PaymentInformationEntity { PaymentMethod = "On-cycle" };
+        selectedRule = null;
+        selectedConditionGroups = [];
+        duplicateWarning = false;
+        validationMessage = string.Empty;
+        editorOpen = true;
+    }
+    private async Task OpenEdit(PaymentInformationEntity value)
+    {
+        editing = Clone(value);
+        selectedConditionGroups = GetConditionGroupIds(editing);
+        selectedRule = await RuleService.GetAsync(editing.RuleId, CancellationToken.None);
+        editorOpen = true;
+        duplicateWarning = false;
+        validationMessage = string.Empty;
+    }
+    private void CloseEditor() => editorOpen = false;
+    private async Task HandleRuleChanged(ChangeEventArgs args)
+    {
+        editing.RuleId = Guid.TryParse(args.Value?.ToString(), out var id) ? id : Guid.Empty;
+        selectedRule = editing.RuleId == Guid.Empty ? null : await RuleService.GetAsync(editing.RuleId, CancellationToken.None);
+        selectedConditionGroups = [];
+        if (selectedRule is not null)
+            selectedConditionGroups.Add(selectedRule.IfGroup.Id);
+        editing.RuleCode = rules.FirstOrDefault(rule => rule.Id == editing.RuleId)?.RuleCode ?? string.Empty;
+        editing.RuleName = rules.FirstOrDefault(rule => rule.Id == editing.RuleId)?.RuleName ?? string.Empty;
+    }
+    private void ToggleConditionGroup(RuleConditionGroup group, ChangeEventArgs args)
+    {
+        if (args.Value is bool checkedValue && checkedValue) selectedConditionGroups.Add(group.Id); else selectedConditionGroups.Remove(group.Id);
+    }
+    private void UpdateMethod(ChangeEventArgs args) => editing.PaymentMethod = args.Value?.ToString() ?? string.Empty;
+    private void UpdateSubPeriod(ChangeEventArgs args) => editing.PayrollSubPeriod = args.Value?.ToString();
+    private void UpdateFromDate(ChangeEventArgs args) => editing.FromDate = DateOnly.TryParse(args.Value?.ToString(), out var value) ? value : null;
+    private void UpdateToDate(ChangeEventArgs args) => editing.ToDate = DateOnly.TryParse(args.Value?.ToString(), out var value) ? value : null;
+    private void UpdateRecurring(ChangeEventArgs args) => editing.IsRecurring = args.Value is bool value && value;
+    private void UpdateFrequency(ChangeEventArgs args) => editing.Frequency = args.Value?.ToString();
+    private void UpdateRecurrenceRule(ChangeEventArgs args) => editing.RecurrenceRule = args.Value?.ToString();
+    private void UpdateScope(string key, string? value)
+    {
+        switch (key)
+        {
+            case "company": editing.OrganizationCompany = value; break;
+            case "legal-entity": editing.OrganizationLegalEntity = value; break;
+            case "business-unit": editing.OrganizationBusinessUnit = value; break;
+            case "division": editing.OrganizationDivision = value; break;
+            case "department": editing.OrganizationDepartment = value; break;
+            case "pay-group": editing.OrganizationPayGroup = value; break;
+        }
+    }
+    private string? GetScope(string key) => key switch
+    {
+        "company" => editing.OrganizationCompany, "legal-entity" => editing.OrganizationLegalEntity, "business-unit" => editing.OrganizationBusinessUnit,
+        "division" => editing.OrganizationDivision, "department" => editing.OrganizationDepartment, "pay-group" => editing.OrganizationPayGroup, _ => null
+    };
+
+    private async Task Save()
+    {
+        validationMessage = string.Empty;
+        duplicateWarning = false;
+        editing.ConditionGroupIds = selectedConditionGroups.ToList();
+        editing.ConditionGroupId = selectedConditionGroups.FirstOrDefault();
+        editing.ConditionGroup = string.Join(", ", ConditionGroups.Where(group => selectedConditionGroups.Contains(group.Id)).Select(group => group.Title));
+        var validation = PaymentInformationValidator.Validate(editing);
+        if (editing.RuleId == Guid.Empty)
+            validation.Errors.Add(new ValidationIssue("RuleRequired", "Benefit Rule is required."));
+        if (!validation.IsValid)
+        {
+            validationMessage = string.Join(" ", validation.Errors.Select(error => error.Message));
+            return;
+        }
+        try
+        {
+            await PaymentService.SaveAsync(editing, CancellationToken.None);
+            records = (await PaymentService.GetByRuleAsync(editing.RuleId, CancellationToken.None)).Concat(records.Where(item => item.RuleId != editing.RuleId)).ToArray();
+            editorOpen = false;
+            message = "Đã lưu Thông tin chi trả";
+            isError = false;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            duplicateWarning = exception.Message.Contains("already exists", StringComparison.OrdinalIgnoreCase);
+            validationMessage = duplicateWarning ? string.Empty : exception.Message;
+        }
+    }
+
+    private static PaymentInformationEntity Clone(PaymentInformationEntity source) => new()
+    {
+        Id = source.Id, RuleId = source.RuleId, RuleCode = source.RuleCode, RuleName = source.RuleName,
+        ConditionGroupId = source.ConditionGroupId, ConditionGroupIds = source.ConditionGroupIds.ToList(), ConditionGroup = source.ConditionGroup,
+        OrganizationCompany = source.OrganizationCompany, OrganizationLegalEntity = source.OrganizationLegalEntity,
+        OrganizationBusinessUnit = source.OrganizationBusinessUnit, OrganizationDivision = source.OrganizationDivision,
+        OrganizationDepartment = source.OrganizationDepartment, OrganizationPayGroup = source.OrganizationPayGroup,
+        PaymentMethod = source.PaymentMethod, PayrollSubPeriod = source.PayrollSubPeriod, FromDate = source.FromDate,
+        ToDate = source.ToDate, IsRecurring = source.IsRecurring, Frequency = source.Frequency,
+        RecurrenceRule = source.RecurrenceRule, UpdatedAt = source.UpdatedAt, UpdatedBy = source.UpdatedBy
+    };
+
+    private static HashSet<Guid> GetConditionGroupIds(PaymentInformationEntity value)
+    {
+        var result = value.ConditionGroupIds.ToHashSet();
+        if (value.ConditionGroupId is Guid id && id != Guid.Empty) result.Add(id);
+        return result;
+    }
+    private static string PaymentDetail(PaymentInformationEntity value) => value.PaymentMethod == "On-cycle" ? value.PayrollSubPeriod ?? "—" : $"{value.FromDate:dd/MM/yyyy} → {value.ToDate:dd/MM/yyyy}";
+}
+

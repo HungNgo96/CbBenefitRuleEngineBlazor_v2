@@ -48,7 +48,8 @@ public static class MockSeedData
                 Value = "1",
                 Unit = "Lần"
             }
-        ]
+        ],
+        PaymentInformation = NewCashPaymentInformation()
     };
 
     public static IReadOnlyList<BenefitRule> CreateBenefitRules()
@@ -71,6 +72,85 @@ public static class MockSeedData
 
         return [draft, active];
     }
+
+    public static RulePrioritySet PrioritySetWithDuplicateValues() => new()
+    {
+        Code = "PR-TEST",
+        Name = "Duplicate priority test",
+        MatchStrategy = "FirstMatch",
+        Details =
+        [
+            new RulePriorityEntry { Rule = "BR-001", Priority = 1 },
+            new RulePriorityEntry { Rule = "BR-002", Priority = 1 }
+        ]
+    };
+
+    public static IReadOnlyList<RulePrioritySet> CreatePrioritySets() =>
+    [
+        new RulePrioritySet
+        {
+            Code = "00000000",
+            Name = "Độ ưu tiên - Hưởng bảo hiểm năm 2026",
+            MatchStrategy = "HighestPriority",
+            Details =
+            [
+                new RulePriorityEntry { Rule = "BR-001", RuleName = "Thưởng Tháng 13", Priority = 1 },
+                new RulePriorityEntry { Rule = "BR-002", RuleName = "Phụ cấp điện thoại FPT IS", Priority = 2 }
+            ],
+            Note = "Rule có Priority nhỏ hơn sẽ được xét trước."
+        }
+    ];
+
+    public static PaymentInformation NewPaymentInformation() => new()
+    {
+        RuleId = Guid.Parse("00000000-0000-0000-0000-000000000001"),
+        RuleCode = "BR-001",
+        RuleName = "Thưởng Tháng 13",
+        ConditionGroupId = Guid.Parse("00000000-0000-0000-0000-000000000011"),
+        ConditionGroup = "Điều kiện áp dụng (IF)",
+        PaymentMethod = "On-cycle",
+        PayrollSubPeriod = "Tháng 01/2027 – Kỳ chính",
+        OrganizationCompany = "FPT"
+    };
+
+    public static PaymentInformation NewCashPaymentInformation(Guid? ruleId = null) => new()
+    {
+        RuleId = ruleId ?? Guid.Empty,
+        ConditionGroup = "Điều kiện áp dụng (IF)",
+        PaymentMethod = "On-cycle",
+        PayrollSubPeriod = "Tháng hiện tại – Kỳ chính"
+    };
+
+    public static IReadOnlyList<PaymentInformation> CreatePaymentInformations(IEnumerable<BenefitRule> rules) => rules
+        .Where(rule => rule.BenefitType == BenefitType.Cash && rule.PaymentInformation is not null)
+        .Select(rule =>
+        {
+            var payment = rule.PaymentInformation!;
+            return new PaymentInformation
+            {
+                Id = payment.Id,
+                RuleId = rule.Id,
+                RuleCode = rule.RuleCode,
+                RuleName = rule.RuleName,
+                ConditionGroupId = payment.ConditionGroupId ?? rule.IfGroup.Id,
+                ConditionGroupIds = payment.ConditionGroupIds.Count > 0 ? payment.ConditionGroupIds.ToList() : [rule.IfGroup.Id],
+                ConditionGroup = string.IsNullOrWhiteSpace(payment.ConditionGroup) ? rule.IfGroup.Title : payment.ConditionGroup,
+                OrganizationCompany = payment.OrganizationCompany,
+                OrganizationLegalEntity = payment.OrganizationLegalEntity,
+                OrganizationBusinessUnit = payment.OrganizationBusinessUnit,
+                OrganizationDivision = payment.OrganizationDivision,
+                OrganizationDepartment = payment.OrganizationDepartment,
+                OrganizationPayGroup = payment.OrganizationPayGroup,
+                PaymentMethod = payment.PaymentMethod,
+                PayrollSubPeriod = payment.PayrollSubPeriod,
+                FromDate = payment.FromDate,
+                ToDate = payment.ToDate,
+                IsRecurring = payment.IsRecurring,
+                Frequency = payment.Frequency,
+                RecurrenceRule = payment.RecurrenceRule
+            };
+        })
+        .ToArray();
 
     public static BenefitCatalog NewCashBenefit(string code, string name) => new()
     {
