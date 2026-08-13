@@ -99,3 +99,37 @@ Result: no whitespace errors and no changes under `version_3`.
 - The mock layer is intentionally in-memory and process-local; persistence, validation rules, and production adapters remain future work.
 - `RecordStatus` includes compatibility aliases for prototype `Use`/`NotUse` and employee `Probation` terminology; future domain work may refine these statuses.
 - The report commit is separate from the implementation commit.
+
+## Round 1 fix report
+
+### Finding addressed
+
+`MockEmployeeService.SearchEmployeesAsync` now applies `EmployeeCode`, `FullName`, and `Account` as independent optional filters combined with AND semantics. The existing free-text `Search` matching and cancellation check are preserved.
+
+### Regression test
+
+Added `EmployeeSearch_AppliesEmployeeCodeAndFullNameAsIndependentFilters`, which searches the seeded `FE-2204` employee with both `EmployeeCode = "FE-2204"` and `FullName = "Nguyễn Thị Hương"`.
+
+### Commands and outputs
+
+```text
+dotnet test tests/CbBenefitRuleEngineBlazor.Tests --filter FullyQualifiedName~MockCatalogServiceTests --no-restore
+```
+
+Result: `Passed! - Failed: 0, Passed: 8, Skipped: 0, Total: 8`.
+
+```text
+dotnet test CbBenefitRuleEngineBlazor.sln --no-restore
+```
+
+Result: `Passed! - Failed: 0, Passed: 20, Skipped: 0, Total: 20`.
+
+```text
+dotnet build CbBenefitRuleEngineBlazor.sln --no-restore
+```
+
+Result: `Build succeeded. 0 Warning(s), 0 Error(s)`.
+
+### Fix commit
+
+- `0d2d0da` — `fix: apply employee search filters independently`

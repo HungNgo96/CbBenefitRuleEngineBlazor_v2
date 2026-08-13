@@ -19,14 +19,36 @@ public sealed class MockEmployeeService : IEmployeeService
     {
         ArgumentNullException.ThrowIfNull(query);
         cancellationToken.ThrowIfCancellationRequested();
-        var search = string.Join(' ', new[] { query.Search, query.EmployeeCode, query.FullName, query.Account }
-            .Where(value => !string.IsNullOrWhiteSpace(value)));
-
         lock (_store.SyncRoot)
         {
-            var pageQuery = new PageQuery(query.Page, query.PageSize, search);
-            return Task.FromResult(Page(_store.Employees, pageQuery, item =>
-                $"{item.EmployeeCode} {item.EmployeeId} {item.FullName} {item.Account}"));
+            IEnumerable<Employee> filtered = _store.Employees;
+
+            if (!string.IsNullOrWhiteSpace(query.Search))
+            {
+                filtered = filtered.Where(item =>
+                    SearchText(item).Contains(query.Search, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!string.IsNullOrWhiteSpace(query.EmployeeCode))
+            {
+                filtered = filtered.Where(item =>
+                    item.EmployeeCode.Contains(query.EmployeeCode, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!string.IsNullOrWhiteSpace(query.FullName))
+            {
+                filtered = filtered.Where(item =>
+                    item.FullName.Contains(query.FullName, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!string.IsNullOrWhiteSpace(query.Account))
+            {
+                filtered = filtered.Where(item =>
+                    (item.Account ?? string.Empty).Contains(query.Account, StringComparison.OrdinalIgnoreCase));
+            }
+
+            var pageQuery = new PageQuery(query.Page, query.PageSize);
+            return Task.FromResult(Page(filtered.ToArray(), pageQuery, _ => string.Empty));
         }
     }
 
@@ -38,6 +60,9 @@ public sealed class MockEmployeeService : IEmployeeService
             return Task.FromResult(_store.Employees.FirstOrDefault(item => item.Id == id));
         }
     }
+
+    private static string SearchText(Employee item) =>
+        $"{item.EmployeeCode} {item.EmployeeId} {item.FullName} {item.Account}";
 
     private static PagedResult<Employee> Page(
         IReadOnlyCollection<Employee> source,

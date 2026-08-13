@@ -106,4 +106,21 @@ public sealed class MockCatalogServiceTests
         byCode.Items.Should().ContainSingle(x => x.EmployeeCode == "FE-2204");
         byName.Items.Should().ContainSingle(x => x.FullName.Contains("Hương", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public async Task EmployeeSearch_AppliesEmployeeCodeAndFullNameAsIndependentFilters()
+    {
+        var sut = new MockEmployeeService(new InMemoryAppStore());
+        var query = new EmployeeSearchQuery
+        {
+            Page = 1,
+            PageSize = 25,
+            EmployeeCode = "FE-2204",
+            FullName = "Nguyễn Thị Hương"
+        };
+
+        var result = await sut.SearchEmployeesAsync(query, CancellationToken.None);
+
+        result.Items.Should().ContainSingle(x => x.EmployeeCode == "FE-2204");
+    }
 }
