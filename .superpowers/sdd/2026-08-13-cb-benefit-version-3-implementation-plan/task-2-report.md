@@ -84,3 +84,65 @@ Result: diff check passed; no `version_3` changes.
 
 - Future navigation links intentionally point to pages that will be implemented in later tasks; those pages do not exist yet.
 - The legacy `wwwroot/app.css` remains in the project but is no longer linked; the active stylesheet is `wwwroot/css/app.css`.
+
+## Round 1 fix report
+
+### Findings addressed
+
+1. Added `MainLayout.BreadcrumbContent` as an optional `RenderFragment` slot. The layout preserves `C&B › Workspace` when no content is supplied, while future pages can provide contextual content such as `C&B › C&B Configuration › Benefit` without editing `MainLayout.razor`.
+2. Replaced the inert notification and calendar `<button>` elements with non-interactive, `aria-hidden="true"` decorative spans. The controls no longer present themselves as actionable UI.
+
+### Files changed
+
+- `src/CbBenefitRuleEngineBlazor/Components/Layout/MainLayout.razor`
+- `tests/CbBenefitRuleEngineBlazor.Tests/Components/SharedComponentTests.cs`
+- `.superpowers/sdd/2026-08-13-cb-benefit-version-3-implementation-plan/task-2-report.md`
+
+### TDD and verification commands
+
+```text
+dotnet test tests/CbBenefitRuleEngineBlazor.Tests --filter FullyQualifiedName~SharedComponentTests
+```
+
+Initial red result: compilation failed because `MainLayout` did not yet expose `BreadcrumbContent`.
+
+After implementation:
+
+```text
+Passed! - Failed: 0, Passed: 11, Skipped: 0, Total: 11
+```
+
+The added tests prove custom breadcrumb content replaces the default and prove no `.topbar-icon` buttons remain while two decorative icons are hidden from assistive technology.
+
+```text
+dotnet test CbBenefitRuleEngineBlazor.sln
+```
+
+Result:
+
+```text
+Passed! - Failed: 0, Passed: 12, Skipped: 0, Total: 12
+```
+
+```text
+dotnet build CbBenefitRuleEngineBlazor.sln
+```
+
+Result:
+
+```text
+Build succeeded.
+0 Warning(s)
+0 Error(s)
+```
+
+```text
+git diff --check
+git status --short -- version_3
+```
+
+Result: diff check passed; no `version_3` changes.
+
+### Fix commit
+
+- `f1fa998` — `fix: refine task 2 shell review findings`

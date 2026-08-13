@@ -131,4 +131,30 @@ public sealed class SharedComponentTests
         cut.Markup.Should().Contain("Employee Benefit");
         cut.Markup.Should().Contain("Benefit Administration");
     }
+
+    [Fact]
+    public void MainLayout_RendersCustomBreadcrumbContent()
+    {
+        using var ctx = new BunitContext();
+
+        var cut = ctx.RenderComponent<MainLayout>(parameters => parameters
+            .Add(component => component.BreadcrumbContent,
+                (RenderFragment)(builder => builder.AddMarkupContent(
+                    0, "<a href=\"/benefit\">C&amp;B Configuration</a><span>›</span><span>Benefit</span>"))));
+
+        cut.Find(".breadcrumb").TextContent.Should().Contain("C&B Configuration");
+        cut.Find(".breadcrumb").TextContent.Should().Contain("Benefit");
+        cut.Find(".breadcrumb").TextContent.Should().NotContain("Workspace");
+    }
+
+    [Fact]
+    public void MainLayout_RendersTopbarIconsAsDecorativeElements()
+    {
+        using var ctx = new BunitContext();
+
+        var cut = ctx.RenderComponent<MainLayout>();
+
+        cut.FindAll("button.topbar-icon").Should().BeEmpty();
+        cut.FindAll(".topbar-icon[aria-hidden=\"true\"]").Should().HaveCount(2);
+    }
 }

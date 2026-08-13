@@ -4,8 +4,8 @@
     <header class="topbar">
         <a class="topbar-brand" href="/" aria-label="C&B home">C&amp;B</a>
         <div class="topbar-actions" aria-label="User actions">
-            <button class="topbar-icon" type="button" aria-label="Notifications">&#128276;</button>
-            <button class="topbar-icon" type="button" aria-label="Calendar">&#128197;</button>
+            <span class="topbar-icon" aria-hidden="true">&#128276;</span>
+            <span class="topbar-icon" aria-hidden="true">&#128197;</span>
             <span class="topbar-avatar" aria-label="Signed in user">SH</span>
         </div>
     </header>
@@ -17,9 +17,16 @@
 
         <main class="main-content">
             <nav class="breadcrumb" aria-label="Breadcrumb">
-                <a href="/">C&amp;B</a>
-                <span class="breadcrumb-separator" aria-hidden="true">›</span>
-                <span>Workspace</span>
+                @if (BreadcrumbContent is null)
+                {
+                    <a href="/">C&amp;B</a>
+                    <span class="breadcrumb-separator" aria-hidden="true">›</span>
+                    <span>Workspace</span>
+                }
+                else
+                {
+                    @BreadcrumbContent
+                }
             </nav>
             <article class="content-slot">
                 @Body
@@ -27,6 +34,11 @@
         </main>
     </div>
 </div>
+
+@code {
+    [Parameter]
+    public RenderFragment? BreadcrumbContent { get; set; }
+}
 
 <div id="blazor-error-ui" role="alert">
     An unhandled error has occurred.
