@@ -26,6 +26,7 @@
 - Priority reorder now has explicit move controls in addition to drag/drop; moving a row renumbers priorities and saving persists the reordered entries. Added UI regression coverage verifying persisted order and values.
 - Payment Information and Benefit Rule now synchronize through `InMemoryAppStore`: standalone save updates the rule reference, standalone delete clears it, and rule saves update the payment record. `BenefitRuleService.GetAsync` hydrates Cash payment data from the shared payment source of truth.
 - Duplicate condition comparison is ID-aware: when either side has condition-group IDs, only overlapping IDs match; display text is used only when both records lack IDs. Added regressions for distinct IDs and text fallback.
+- Kept the brief’s `IPaymentInformationService` contract unchanged; standalone deletion uses the additive `IPaymentInformationDeletionService` abstraction.
 
 ## Round 1 Fix Verification
 

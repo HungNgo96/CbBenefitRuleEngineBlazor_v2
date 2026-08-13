@@ -16,6 +16,7 @@ builder.Services.AddScoped<IEmployeeBenefitService, MockEmployeeBenefitService>(
 builder.Services.AddScoped<IBenefitRuleService, MockBenefitRuleService>();
 builder.Services.AddScoped<IPriorityService, MockPriorityService>();
 builder.Services.AddScoped<IPaymentInformationService, MockPaymentInformationService>();
+builder.Services.AddScoped<IPaymentInformationDeletionService, MockPaymentInformationService>();
 
 var app = builder.Build();
 

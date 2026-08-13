@@ -175,6 +175,7 @@ public sealed class PriorityPaymentTests
         ctx.Services.AddSingleton(store);
         ctx.Services.AddScoped<IBenefitRuleService, MockBenefitRuleService>();
         ctx.Services.AddScoped<IPaymentInformationService, MockPaymentInformationService>();
+        ctx.Services.AddScoped<IPaymentInformationDeletionService, MockPaymentInformationService>();
 
         var cut = ctx.RenderComponent<PaymentInformationPage>();
         cut.Find("button.create-payment-information").Click();

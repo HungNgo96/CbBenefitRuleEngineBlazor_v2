@@ -4,7 +4,7 @@ using CbBenefitRuleEngineBlazor.Domain.Entities;
 
 namespace CbBenefitRuleEngineBlazor.Infrastructure.Mock;
 
-public sealed class MockPaymentInformationService : IPaymentInformationService
+public sealed class MockPaymentInformationService : IPaymentInformationService, IPaymentInformationDeletionService
 {
     private readonly InMemoryAppStore _store;
 

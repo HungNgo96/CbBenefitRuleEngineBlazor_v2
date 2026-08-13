@@ -5,6 +5,7 @@
 @using CbBenefitRuleEngineBlazor.Domain.Entities
 @using PaymentInformationEntity = CbBenefitRuleEngineBlazor.Domain.Entities.PaymentInformation
 @inject IPaymentInformationService PaymentService
+@inject IPaymentInformationDeletionService PaymentDeletionService
 @inject IBenefitRuleService RuleService
 
 <PageTitle>Payment Information</PageTitle>
@@ -168,7 +169,7 @@
     {
         try
         {
-            await PaymentService.DeleteAsync(value.Id, CancellationToken.None);
+            await PaymentDeletionService.DeleteAsync(value.Id, CancellationToken.None);
             records = records.Where(item => item.Id != value.Id).ToArray();
             message = "Đã xóa Thông tin chi trả";
             isError = false;
