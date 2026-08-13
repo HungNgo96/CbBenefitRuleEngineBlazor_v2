@@ -176,6 +176,8 @@
     {
         if (dragSourceIndex is not int source || source == destinationIndex)
             return;
+        if (source < destinationIndex)
+            destinationIndex--;
         MoveRow(source, destinationIndex);
         dragSourceIndex = null;
     }

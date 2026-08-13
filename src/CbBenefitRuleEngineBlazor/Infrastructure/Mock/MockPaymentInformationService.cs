@@ -51,7 +51,7 @@ public sealed class MockPaymentInformationService : IPaymentInformationService, 
                 _store.PaymentInformations[index] = saved;
             else
                 _store.PaymentInformations.Insert(0, saved);
-            SynchronizeRuleReference(saved);
+            SynchronizeRuleReferences(saved.RuleId);
             return Task.FromResult(Clone(saved));
         }
     }
@@ -66,19 +66,24 @@ public sealed class MockPaymentInformationService : IPaymentInformationService, 
                 return Task.CompletedTask;
 
             _store.PaymentInformations.Remove(existing);
-            var rule = _store.BenefitRules.FirstOrDefault(item => item.Id == existing.RuleId);
-            if (rule is not null && rule.PaymentInformation?.Id == id)
-                rule.PaymentInformation = null;
+            SynchronizeRuleReferences(existing.RuleId);
         }
 
         return Task.CompletedTask;
     }
 
-    private void SynchronizeRuleReference(PaymentInformation payment)
+    private void SynchronizeRuleReferences(Guid ruleId)
     {
-        var rule = _store.BenefitRules.FirstOrDefault(item => item.Id == payment.RuleId);
-        if (rule is not null)
-            rule.PaymentInformation = Clone(payment);
+        var rule = _store.BenefitRules.FirstOrDefault(item => item.Id == ruleId);
+        if (rule is null)
+            return;
+
+        var payments = _store.PaymentInformations
+            .Where(item => item.RuleId == ruleId)
+            .Select(Clone)
+            .ToList();
+        rule.PaymentInformations = payments;
+        rule.PaymentInformation = payments.FirstOrDefault();
     }
 
     internal static bool IsDuplicate(PaymentInformation existing, PaymentInformation value) =>

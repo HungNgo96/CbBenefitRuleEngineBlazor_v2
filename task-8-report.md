@@ -35,6 +35,20 @@
 - Solution build: `dotnet build CbBenefitRuleEngineBlazor.sln --no-restore` — **0 warnings, 0 errors**.
 - `git diff --check` — clean.
 
+## Round 2 Breakage Fix
+
+- Corrected Priority drag/drop insertion semantics: dragging an earlier row onto a later target now inserts before that target; button-based row moves retain their direct destination semantics. Added a bUnit regression covering earlier-to-later drag and persisted priorities.
+- Added `BenefitRule.PaymentInformations` as the complete Rule-level reference. `MockBenefitRuleService.GetAsync` hydrates every payment record; Rule saves preserve/update/remove the complete set; standalone payment save/delete re-synchronizes the complete list and singular primary reference.
+- Updated the Rule editor to render all synchronized Payment Information records while retaining the existing primary edit card.
+- Added regressions for multiple payment records, standalone save/delete synchronization, Rule editor rendering, and duplicate-payment behavior across the complete set.
+
+## Round 2 Verification
+
+- Focused tests: `dotnet test tests/CbBenefitRuleEngineBlazor.Tests --filter FullyQualifiedName~PriorityPaymentTests --no-restore` — **19 passed, 0 failed**.
+- Full tests: `dotnet test --no-restore` — **101 passed, 0 failed**.
+- Solution build: `dotnet build CbBenefitRuleEngineBlazor.sln --no-restore` — **0 warnings, 0 errors**.
+- `git diff --check` — clean.
+
 ## Commits
 
 - `a6f3b31 feat: add priority and payment information UI`

@@ -94,6 +94,15 @@
         <section class="payment-information rule-section payment-information-card" aria-labelledby="payment-information-title">
             <header class="rule-section-header"><h3 id="payment-information-title">Payment Information</h3></header>
             <p><strong>Payment trigger:</strong> Payroll</p>
+            @if (draft.PaymentInformations.Count > 1)
+            {
+                <div class="payment-information-list" aria-label="Payment Information records">
+                    @foreach (var payment in draft.PaymentInformations)
+                    {
+                        <div class="payment-information-list-item"><strong>@payment.ConditionGroup</strong><span>@payment.PaymentMethod · @(payment.PayrollSubPeriod ?? $"{payment.FromDate:dd/MM/yyyy} → {payment.ToDate:dd/MM/yyyy}")</span></div>
+                    }
+                </div>
+            }
             @if (draft.PaymentInformation is null)
             {
                 <div class="alert alert-danger" role="alert">Payment Information is required for Cash benefits.</div>
@@ -350,7 +359,8 @@
         Status = source.Status, UpdatedAt = source.UpdatedAt, UpdatedBy = source.UpdatedBy,
         IfGroup = Clone(source.IfGroup), ExclusionEnabled = source.ExclusionEnabled, ExclusionGroup = Clone(source.ExclusionGroup),
         ResultAttributes = source.ResultAttributes.Select(Clone).ToList(), PaymentTrigger = source.PaymentTrigger,
-        PaymentInformation = source.PaymentInformation is null ? null : Clone(source.PaymentInformation)
+        PaymentInformation = source.PaymentInformation is null ? null : Clone(source.PaymentInformation),
+        PaymentInformations = source.PaymentInformations.Select(Clone).ToList()
     };
 
     private static RuleConditionGroup Clone(RuleConditionGroup source) => new()

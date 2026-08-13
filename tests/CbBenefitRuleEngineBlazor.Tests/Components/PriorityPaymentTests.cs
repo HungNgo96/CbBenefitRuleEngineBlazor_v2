@@ -8,6 +8,7 @@ using CbBenefitRuleEngineBlazor.Domain.Entities;
 using CbBenefitRuleEngineBlazor.Domain.Enums;
 using CbBenefitRuleEngineBlazor.Infrastructure.Mock;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CbBenefitRuleEngineBlazor.Tests.Components;
@@ -36,6 +37,29 @@ public sealed class PriorityPaymentTests
         var cut = ctx.RenderComponent<PrioritySettings>();
         cut.Find("button.edit-priority-set").Click();
         cut.Find("button.move-priority-down").Click();
+        cut.Find("button.save-priority").Click();
+
+        var persisted = (await new MockPriorityService(store).GetAllAsync(CancellationToken.None)).Single();
+        persisted.Details.Select(detail => detail.Rule).Should().ContainInOrder("Phụ cấp điện thoại FPT IS", "Thưởng Tháng 13");
+        persisted.Details.Select(detail => detail.Priority).Should().ContainInOrder(1, 2);
+    }
+
+    [Fact]
+    public async Task PrioritySettings_DraggingEarlierRowOntoLaterRowPlacesItBeforeTarget()
+    {
+        using var ctx = new BunitContext();
+        var store = new InMemoryAppStore();
+        ctx.Services.AddSingleton(store);
+        ctx.Services.AddScoped<IPriorityService, MockPriorityService>();
+        ctx.Services.AddScoped<IBenefitRuleService, MockBenefitRuleService>();
+
+        var cut = ctx.RenderComponent<PrioritySettings>();
+        cut.Find("button.edit-priority-set").Click();
+        cut.Find("button.add-priority-row").Click();
+        var rows = cut.FindAll(".priority-row");
+        rows[2].QuerySelector("select.priority-rule")!.Change("BR-001");
+        cut.FindAll(".priority-row")[0].TriggerEvent("ondragstart", new DragEventArgs());
+        cut.FindAll(".priority-row")[2].TriggerEvent("ondrop", new DragEventArgs());
         cut.Find("button.save-priority").Click();
 
         var persisted = (await new MockPriorityService(store).GetAllAsync(CancellationToken.None)).Single();
@@ -188,6 +212,40 @@ public sealed class PriorityPaymentTests
         await cut.InvokeAsync(() => Task.CompletedTask);
         cut.Markup.Should().Contain("Đã lưu Thông tin chi trả");
         (await new MockPaymentInformationService(store).GetByRuleAsync(rule.Id, CancellationToken.None)).Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task PaymentInformationService_SynchronizesAllPaymentReferencesForRule()
+    {
+        var store = new InMemoryAppStore();
+        var ruleService = new MockBenefitRuleService(store);
+        var paymentService = new MockPaymentInformationService(store);
+        var ruleId = (await ruleService.SearchAsync(new(1, 100), CancellationToken.None)).Items.First().Id;
+        var first = (await paymentService.GetByRuleAsync(ruleId, CancellationToken.None)).Single();
+        var second = MockSeedData.NewPaymentInformation();
+        second.Id = Guid.NewGuid();
+        second.RuleId = ruleId;
+        second.ConditionGroupId = Guid.NewGuid();
+        second.ConditionGroupIds = [second.ConditionGroupId.Value];
+        second.ConditionGroup = "Điều kiện phụ";
+
+        await paymentService.SaveAsync(second, CancellationToken.None);
+        var hydrated = (await ruleService.GetAsync(ruleId, CancellationToken.None))!;
+
+        hydrated.PaymentInformations.Select(payment => payment.Id).Should().Contain([first.Id, second.Id]);
+        hydrated.PaymentInformation!.Id.Should().Be(hydrated.PaymentInformations.First().Id);
+        using (var ctx = new BunitContext())
+        {
+            ctx.Services.AddSingleton(store);
+            ctx.Services.AddScoped<ICatalogService, MockCatalogService>();
+            var editor = ctx.RenderComponent<BenefitRuleEditor>(parameters => parameters.Add(component => component.Rule, hydrated));
+            editor.FindAll(".payment-information-list-item").Should().HaveCount(2);
+        }
+
+        await paymentService.DeleteAsync(first.Id, CancellationToken.None);
+        hydrated = (await ruleService.GetAsync(ruleId, CancellationToken.None))!;
+        hydrated.PaymentInformations.Should().ContainSingle(payment => payment.Id == second.Id);
+        hydrated.PaymentInformation!.Id.Should().Be(second.Id);
     }
 
     [Fact]

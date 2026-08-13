@@ -48,9 +48,11 @@ public sealed class MockBenefitRuleService : IBenefitRuleService
                 return Task.FromResult<BenefitRule?>(null);
 
             var result = Clone(rule);
-            result.PaymentInformation = result.BenefitType == BenefitType.Cash
-                ? _store.PaymentInformations.FirstOrDefault(item => item.RuleId == id) is { } payment ? MockPaymentInformationService.Clone(payment) : null
-                : null;
+            var payments = result.BenefitType == BenefitType.Cash
+                ? _store.PaymentInformations.Where(item => item.RuleId == id).Select(MockPaymentInformationService.Clone).ToList()
+                : [];
+            result.PaymentInformations = payments;
+            result.PaymentInformation = payments.FirstOrDefault();
             return Task.FromResult<BenefitRule?>(result);
         }
     }
@@ -72,33 +74,62 @@ public sealed class MockBenefitRuleService : IBenefitRuleService
             saved.UpdatedBy = "System User";
             if (saved.BenefitType == BenefitType.Cash)
             {
-                if (saved.PaymentInformation is null)
-                    throw new InvalidOperationException("Payment Information is required for Cash benefits.");
-                saved.PaymentInformation.RuleId = saved.Id;
-                saved.PaymentInformation.RuleCode = saved.RuleCode;
-                saved.PaymentInformation.RuleName = saved.RuleName;
-                var payment = MockPaymentInformationService.Clone(saved.PaymentInformation);
-                payment.ConditionGroupId ??= saved.IfGroup.Id;
-                if (payment.ConditionGroupIds.Count == 0)
-                    payment.ConditionGroupIds = [payment.ConditionGroupId.Value];
-                payment.ConditionGroup = string.IsNullOrWhiteSpace(payment.ConditionGroup) ? saved.IfGroup.Title : payment.ConditionGroup;
-                saved.PaymentInformation = MockPaymentInformationService.Clone(payment);
-                if (_store.PaymentInformations.Any(existing => existing.Id != payment.Id && MockPaymentInformationService.IsDuplicate(existing, payment)))
-                    throw new InvalidOperationException("Payment Information already exists for this Rule, condition group, and organization scope.");
-                var paymentIndex = _store.PaymentInformations.FindIndex(item => item.Id == payment.Id);
-                if (paymentIndex >= 0)
-                    _store.PaymentInformations[paymentIndex] = payment;
-                else
+                var paymentDrafts = saved.PaymentInformations.Count > 0
+                    ? saved.PaymentInformations.ToList()
+                    : saved.PaymentInformation is null ? [] : [saved.PaymentInformation];
+                if (saved.PaymentInformation is not null)
                 {
-                    payment.Id = Guid.NewGuid();
-                    saved.PaymentInformation.Id = payment.Id;
-                    _store.PaymentInformations.Add(payment);
+                    var primaryIndex = paymentDrafts.FindIndex(payment => payment.Id == saved.PaymentInformation.Id);
+                    if (primaryIndex >= 0)
+                        paymentDrafts[primaryIndex] = saved.PaymentInformation;
+                    else
+                        paymentDrafts.Insert(0, saved.PaymentInformation);
                 }
+                IReadOnlyList<PaymentInformation> payments = paymentDrafts;
+                if (payments.Count == 0)
+                    throw new InvalidOperationException("Payment Information is required for Cash benefits.");
+
+                var normalizedPayments = payments.Select(payment =>
+                {
+                    var normalized = MockPaymentInformationService.Clone(payment);
+                    normalized.RuleId = saved.Id;
+                    normalized.RuleCode = saved.RuleCode;
+                    normalized.RuleName = saved.RuleName;
+                    normalized.ConditionGroupId ??= saved.IfGroup.Id;
+                    if (normalized.ConditionGroupIds.Count == 0)
+                        normalized.ConditionGroupIds = [normalized.ConditionGroupId.Value];
+                    normalized.ConditionGroup = string.IsNullOrWhiteSpace(normalized.ConditionGroup) ? saved.IfGroup.Title : normalized.ConditionGroup;
+                    return normalized;
+                }).ToList();
+                for (var index = 0; index < normalizedPayments.Count; index++)
+                {
+                    if (normalizedPayments.Skip(index + 1).Any(other => MockPaymentInformationService.IsDuplicate(normalizedPayments[index], other)))
+                        throw new InvalidOperationException("Payment Information already exists for this Rule, condition group, and organization scope.");
+                    if (_store.PaymentInformations.Any(existing => existing.Id != normalizedPayments[index].Id && MockPaymentInformationService.IsDuplicate(existing, normalizedPayments[index])))
+                        throw new InvalidOperationException("Payment Information already exists for this Rule, condition group, and organization scope.");
+                }
+
+                var paymentIds = normalizedPayments.Where(payment => payment.Id != Guid.Empty).Select(payment => payment.Id).ToHashSet();
+                _store.PaymentInformations.RemoveAll(payment => payment.RuleId == saved.Id && !paymentIds.Contains(payment.Id));
+                foreach (var payment in normalizedPayments)
+                {
+                    var paymentIndex = _store.PaymentInformations.FindIndex(item => item.Id == payment.Id);
+                    if (paymentIndex >= 0)
+                        _store.PaymentInformations[paymentIndex] = payment;
+                    else
+                    {
+                        payment.Id = Guid.NewGuid();
+                        _store.PaymentInformations.Add(payment);
+                    }
+                }
+                saved.PaymentInformations = normalizedPayments.Select(MockPaymentInformationService.Clone).ToList();
+                saved.PaymentInformation = saved.PaymentInformations.FirstOrDefault();
             }
             else
             {
                 _store.PaymentInformations.RemoveAll(item => item.RuleId == saved.Id);
                 saved.PaymentInformation = null;
+                saved.PaymentInformations = [];
             }
             Replace(saved);
             return Task.FromResult(Clone(saved));
@@ -239,7 +270,8 @@ public sealed class MockBenefitRuleService : IBenefitRuleService
         ExclusionGroup = Clone(source.ExclusionGroup),
         ResultAttributes = source.ResultAttributes.Select(Clone).ToList(),
         PaymentTrigger = source.PaymentTrigger,
-        PaymentInformation = source.PaymentInformation is null ? null : MockPaymentInformationService.Clone(source.PaymentInformation)
+        PaymentInformation = source.PaymentInformation is null ? null : MockPaymentInformationService.Clone(source.PaymentInformation),
+        PaymentInformations = source.PaymentInformations.Select(MockPaymentInformationService.Clone).ToList()
     };
 
     private static RuleConditionGroup Clone(RuleConditionGroup source) => new()

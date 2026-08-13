@@ -30,4 +30,5 @@ public sealed class BenefitRule
     public List<RuleResultAttribute> ResultAttributes { get; set; } = [];
     public string PaymentTrigger { get; set; } = "Payroll run (placeholder)";
     public PaymentInformation? PaymentInformation { get; set; }
+    public List<PaymentInformation> PaymentInformations { get; set; } = [];
 }
