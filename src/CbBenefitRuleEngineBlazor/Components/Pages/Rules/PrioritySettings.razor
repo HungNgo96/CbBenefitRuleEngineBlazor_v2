@@ -78,7 +78,17 @@
                                     <option value="@rule.RuleCode">@rule.RuleCode - @rule.RuleName</option>
                                 }
                             </select>
-                            <button class="btn btn-sm btn-outline remove-priority-row" type="button" @onclick="() => RemoveRow(rowIndex)" aria-label="Remove priority row">×</button>
+                            <span class="priority-row-actions">
+                                @if (rowIndex > 0)
+                                {
+                                    <button class="btn btn-sm btn-outline move-priority-up" type="button" @onclick="() => MoveRow(rowIndex, rowIndex - 1)" aria-label="Move priority row up">↑</button>
+                                }
+                                @if (rowIndex < editing.Details.Count - 1)
+                                {
+                                    <button class="btn btn-sm btn-outline move-priority-down" type="button" @onclick="() => MoveRow(rowIndex, rowIndex + 1)" aria-label="Move priority row down">↓</button>
+                                }
+                                <button class="btn btn-sm btn-outline remove-priority-row" type="button" @onclick="() => RemoveRow(rowIndex)" aria-label="Remove priority row">×</button>
+                            </span>
                         </div>
                     }
                 </div>
@@ -151,17 +161,22 @@
             editing.Details.RemoveAt(index);
         Renumber();
     }
+    private void MoveRow(int sourceIndex, int destinationIndex)
+    {
+        if (sourceIndex < 0 || sourceIndex >= editing.Details.Count || destinationIndex < 0 || destinationIndex >= editing.Details.Count)
+            return;
+        var moved = editing.Details[sourceIndex];
+        editing.Details.RemoveAt(sourceIndex);
+        editing.Details.Insert(destinationIndex, moved);
+        Renumber();
+    }
+
     private void StartDrag(int index) => dragSourceIndex = index;
     private void Drop(int destinationIndex)
     {
         if (dragSourceIndex is not int source || source == destinationIndex)
             return;
-        var moved = editing.Details[source];
-        editing.Details.RemoveAt(source);
-        if (source < destinationIndex)
-            destinationIndex--;
-        editing.Details.Insert(destinationIndex, moved);
-        Renumber();
+        MoveRow(source, destinationIndex);
         dragSourceIndex = null;
     }
     private void Renumber()

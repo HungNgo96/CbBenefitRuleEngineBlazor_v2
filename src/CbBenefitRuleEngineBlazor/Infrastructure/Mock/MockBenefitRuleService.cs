@@ -44,7 +44,14 @@ public sealed class MockBenefitRuleService : IBenefitRuleService
         lock (_store.SyncRoot)
         {
             var rule = _store.BenefitRules.FirstOrDefault(item => item.Id == id && item.Status != RuleStatus.Deleted);
-            return Task.FromResult(rule is null ? null : Clone(rule));
+            if (rule is null)
+                return Task.FromResult<BenefitRule?>(null);
+
+            var result = Clone(rule);
+            result.PaymentInformation = result.BenefitType == BenefitType.Cash
+                ? _store.PaymentInformations.FirstOrDefault(item => item.RuleId == id) is { } payment ? MockPaymentInformationService.Clone(payment) : null
+                : null;
+            return Task.FromResult<BenefitRule?>(result);
         }
     }
 
@@ -71,6 +78,11 @@ public sealed class MockBenefitRuleService : IBenefitRuleService
                 saved.PaymentInformation.RuleCode = saved.RuleCode;
                 saved.PaymentInformation.RuleName = saved.RuleName;
                 var payment = MockPaymentInformationService.Clone(saved.PaymentInformation);
+                payment.ConditionGroupId ??= saved.IfGroup.Id;
+                if (payment.ConditionGroupIds.Count == 0)
+                    payment.ConditionGroupIds = [payment.ConditionGroupId.Value];
+                payment.ConditionGroup = string.IsNullOrWhiteSpace(payment.ConditionGroup) ? saved.IfGroup.Title : payment.ConditionGroup;
+                saved.PaymentInformation = MockPaymentInformationService.Clone(payment);
                 if (_store.PaymentInformations.Any(existing => existing.Id != payment.Id && MockPaymentInformationService.IsDuplicate(existing, payment)))
                     throw new InvalidOperationException("Payment Information already exists for this Rule, condition group, and organization scope.");
                 var paymentIndex = _store.PaymentInformations.FindIndex(item => item.Id == payment.Id);

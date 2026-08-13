@@ -31,7 +31,7 @@
                         <td>@(item.RuleName.Length > 0 ? item.RuleName : item.RuleCode)<div class="cell-sub">@item.RuleCode</div></td>
                         <td>@item.ConditionGroup</td><td><span class="badge badge-neutral">@item.PaymentMethod</span></td>
                         <td>@PaymentDetail(item)</td><td>@item.UpdatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
-                        <td><button class="btn btn-sm btn-outline edit-payment-information" type="button" @onclick="() => OpenEdit(item)">Edit</button></td>
+                        <td><span class="table-actions"><button class="btn btn-sm btn-outline edit-payment-information" type="button" @onclick="() => OpenEdit(item)">Edit</button><button class="btn btn-sm btn-danger delete-payment-information" type="button" @onclick="() => Delete(item)">Delete</button></span></td>
                     </tr>
                 }
             </tbody>
@@ -163,6 +163,22 @@
         validationMessage = string.Empty;
     }
     private void CloseEditor() => editorOpen = false;
+
+    private async Task Delete(PaymentInformationEntity value)
+    {
+        try
+        {
+            await PaymentService.DeleteAsync(value.Id, CancellationToken.None);
+            records = records.Where(item => item.Id != value.Id).ToArray();
+            message = "Đã xóa Thông tin chi trả";
+            isError = false;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            message = exception.Message;
+            isError = true;
+        }
+    }
     private async Task HandleRuleChanged(ChangeEventArgs args)
     {
         editing.RuleId = Guid.TryParse(args.Value?.ToString(), out var id) ? id : Guid.Empty;

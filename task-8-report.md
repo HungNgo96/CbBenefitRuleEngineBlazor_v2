@@ -21,6 +21,19 @@
 - Solution build: `dotnet build CbBenefitRuleEngineBlazor.sln --no-restore` — **0 warnings, 0 errors**.
 - `git diff --check` — clean.
 
+## Round 1 Important Findings Fix
+
+- Priority reorder now has explicit move controls in addition to drag/drop; moving a row renumbers priorities and saving persists the reordered entries. Added UI regression coverage verifying persisted order and values.
+- Payment Information and Benefit Rule now synchronize through `InMemoryAppStore`: standalone save updates the rule reference, standalone delete clears it, and rule saves update the payment record. `BenefitRuleService.GetAsync` hydrates Cash payment data from the shared payment source of truth.
+- Duplicate condition comparison is ID-aware: when either side has condition-group IDs, only overlapping IDs match; display text is used only when both records lack IDs. Added regressions for distinct IDs and text fallback.
+
+## Round 1 Fix Verification
+
+- Focused tests: `dotnet test tests/CbBenefitRuleEngineBlazor.Tests --filter FullyQualifiedName~PriorityPaymentTests --no-restore` — **17 passed, 0 failed**.
+- Full tests: `dotnet test --no-restore` — **99 passed, 0 failed**.
+- Solution build: `dotnet build CbBenefitRuleEngineBlazor.sln --no-restore` — **0 warnings, 0 errors**.
+- `git diff --check` — clean.
+
 ## Commits
 
 - `a6f3b31 feat: add priority and payment information UI`

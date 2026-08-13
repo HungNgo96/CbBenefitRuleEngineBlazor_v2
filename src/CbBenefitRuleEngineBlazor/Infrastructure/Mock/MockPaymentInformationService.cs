@@ -51,8 +51,34 @@ public sealed class MockPaymentInformationService : IPaymentInformationService
                 _store.PaymentInformations[index] = saved;
             else
                 _store.PaymentInformations.Insert(0, saved);
+            SynchronizeRuleReference(saved);
             return Task.FromResult(Clone(saved));
         }
+    }
+
+    public Task DeleteAsync(Guid id, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_store.SyncRoot)
+        {
+            var existing = _store.PaymentInformations.FirstOrDefault(item => item.Id == id);
+            if (existing is null)
+                return Task.CompletedTask;
+
+            _store.PaymentInformations.Remove(existing);
+            var rule = _store.BenefitRules.FirstOrDefault(item => item.Id == existing.RuleId);
+            if (rule is not null && rule.PaymentInformation?.Id == id)
+                rule.PaymentInformation = null;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void SynchronizeRuleReference(PaymentInformation payment)
+    {
+        var rule = _store.BenefitRules.FirstOrDefault(item => item.Id == payment.RuleId);
+        if (rule is not null)
+            rule.PaymentInformation = Clone(payment);
     }
 
     internal static bool IsDuplicate(PaymentInformation existing, PaymentInformation value) =>
@@ -64,8 +90,8 @@ public sealed class MockPaymentInformationService : IPaymentInformationService
     {
         var leftIds = GetConditionGroupIds(left);
         var rightIds = GetConditionGroupIds(right);
-        if (leftIds.Count > 0 && rightIds.Count > 0 && leftIds.Overlaps(rightIds))
-            return true;
+        if (leftIds.Count > 0 || rightIds.Count > 0)
+            return leftIds.Count > 0 && rightIds.Count > 0 && leftIds.Overlaps(rightIds);
 
         return !string.IsNullOrWhiteSpace(left.ConditionGroup) &&
                string.Equals(left.ConditionGroup.Trim(), right.ConditionGroup.Trim(), StringComparison.OrdinalIgnoreCase);

@@ -25,6 +25,25 @@ public sealed class PriorityPaymentTests
     }
 
     [Fact]
+    public async Task PrioritySettings_ReorderAndSavePersistsNewOrderAndPriorities()
+    {
+        using var ctx = new BunitContext();
+        var store = new InMemoryAppStore();
+        ctx.Services.AddSingleton(store);
+        ctx.Services.AddScoped<IPriorityService, MockPriorityService>();
+        ctx.Services.AddScoped<IBenefitRuleService, MockBenefitRuleService>();
+
+        var cut = ctx.RenderComponent<PrioritySettings>();
+        cut.Find("button.edit-priority-set").Click();
+        cut.Find("button.move-priority-down").Click();
+        cut.Find("button.save-priority").Click();
+
+        var persisted = (await new MockPriorityService(store).GetAllAsync(CancellationToken.None)).Single();
+        persisted.Details.Select(detail => detail.Rule).Should().ContainInOrder("Phụ cấp điện thoại FPT IS", "Thưởng Tháng 13");
+        persisted.Details.Select(detail => detail.Priority).Should().ContainInOrder(1, 2);
+    }
+
+    [Fact]
     public async Task PriorityService_ReordersAndPersistsPrioritySet()
     {
         var service = new MockPriorityService(new InMemoryAppStore());
@@ -79,6 +98,23 @@ public sealed class PriorityPaymentTests
     }
 
     [Fact]
+    public async Task PaymentInformationService_DistinctConditionGroupIdsAreNotDuplicatesWhenTextMatches()
+    {
+        var store = new InMemoryAppStore();
+        var service = new MockPaymentInformationService(store);
+        var first = MockSeedData.NewPaymentInformation();
+        var second = MockSeedData.NewPaymentInformation();
+        second.Id = Guid.NewGuid();
+        second.ConditionGroupId = Guid.NewGuid();
+        second.ConditionGroupIds = [second.ConditionGroupId.Value];
+
+        await service.SaveAsync(first, CancellationToken.None);
+        var saved = await service.SaveAsync(second, CancellationToken.None);
+
+        saved.ConditionGroupId.Should().Be(second.ConditionGroupId);
+    }
+
+    [Fact]
     public async Task PaymentInformationService_RejectsDuplicateWhenConditionGroupUsesTextInsteadOfId()
     {
         var store = new InMemoryAppStore();
@@ -86,6 +122,8 @@ public sealed class PriorityPaymentTests
         var first = MockSeedData.NewPaymentInformation();
         var second = MockSeedData.NewPaymentInformation();
         second.Id = Guid.NewGuid();
+        first.ConditionGroupId = null;
+        first.ConditionGroupIds.Clear();
         second.ConditionGroupId = null;
         second.ConditionGroupIds.Clear();
 
@@ -149,6 +187,38 @@ public sealed class PriorityPaymentTests
         await cut.InvokeAsync(() => Task.CompletedTask);
         cut.Markup.Should().Contain("Đã lưu Thông tin chi trả");
         (await new MockPaymentInformationService(store).GetByRuleAsync(rule.Id, CancellationToken.None)).Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task PaymentInformationService_SynchronizesRuleReferenceOnSaveAndDelete()
+    {
+        var store = new InMemoryAppStore();
+        var ruleService = new MockBenefitRuleService(store);
+        var paymentService = new MockPaymentInformationService(store);
+        var ruleId = (await ruleService.SearchAsync(new(1, 100), CancellationToken.None)).Items.First().Id;
+        var payment = (await paymentService.GetByRuleAsync(ruleId, CancellationToken.None)).Single();
+        payment.PayrollSubPeriod = "Tháng 02/2027 – Kỳ chính";
+
+        await paymentService.SaveAsync(payment, CancellationToken.None);
+        (await ruleService.GetAsync(ruleId, CancellationToken.None))!.PaymentInformation!.PayrollSubPeriod.Should().Be("Tháng 02/2027 – Kỳ chính");
+
+        await paymentService.DeleteAsync(payment.Id, CancellationToken.None);
+        (await ruleService.GetAsync(ruleId, CancellationToken.None))!.PaymentInformation.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task MockBenefitRuleService_SaveSynchronizesPaymentServiceReference()
+    {
+        var store = new InMemoryAppStore();
+        var ruleService = new MockBenefitRuleService(store);
+        var paymentService = new MockPaymentInformationService(store);
+        var ruleId = (await ruleService.SearchAsync(new(1, 100), CancellationToken.None)).Items.First().Id;
+        var rule = (await ruleService.GetAsync(ruleId, CancellationToken.None))!;
+        rule.PaymentInformation!.PayrollSubPeriod = "Tháng 03/2027 – Kỳ chính";
+
+        await ruleService.SaveDraftAsync(rule, CancellationToken.None);
+
+        (await paymentService.GetByRuleAsync(ruleId, CancellationToken.None)).Single().PayrollSubPeriod.Should().Be("Tháng 03/2027 – Kỳ chính");
     }
 
     [Fact]
