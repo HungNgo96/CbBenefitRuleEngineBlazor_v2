@@ -1,0 +1,124 @@
+@page "/employee-benefit/compensation"
+@using CbBenefitRuleEngineBlazor.Application.Abstractions
+@using CbBenefitRuleEngineBlazor.Application.Contracts
+@using EmployeeBenefitEntity = CbBenefitRuleEngineBlazor.Domain.Entities.EmployeeBenefit
+@using CbBenefitRuleEngineBlazor.Domain.Entities
+@using CbBenefitRuleEngineBlazor.Domain.Enums
+@using Microsoft.AspNetCore.Components.Rendering
+@inject IEmployeeBenefitService EmployeeBenefitService
+@inject IEmployeeService EmployeeService
+
+<PageTitle>Employee Benefit &amp; Compensation</PageTitle>
+
+<section class="catalog-page employee-benefit-compensation-page" aria-labelledby="employee-benefit-compensation-title">
+    <header class="page-header">
+        <div><p class="page-kicker">Employee Benefit</p><h1 id="employee-benefit-compensation-title">Employee Benefit &amp; Compensation</h1></div>
+        <button class="btn btn-primary create-employee-benefit" type="button" @onclick="OpenCreate">＋ Create</button>
+    </header>
+    <section class="search-card" aria-labelledby="employee-compensation-search-title">
+        <div class="search-card-head"><h2 id="employee-compensation-search-title">Search</h2></div>
+        <div class="search-grid">
+            <div class="form-field"><label for="compensation-employee-id">Employee ID</label><input id="compensation-employee-id" @bind="employeeId" placeholder="Enter Employee ID" /></div>
+            <div class="form-field"><label for="compensation-full-name">Full Name</label><input id="compensation-full-name" @bind="fullName" placeholder="Enter Full Name" /></div>
+            <div class="form-field"><label for="compensation-account">Account</label><input id="compensation-account" @bind="account" placeholder="Enter Account" /></div>
+        </div>
+        <div class="form-actions search-actions"><button class="btn btn-secondary" type="button" @onclick="ClearSearchAsync">Clear all</button><button class="btn btn-primary" type="button" @onclick="ApplySearchAsync">Apply</button></div>
+    </section>
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <ErrorState Message="@errorMessage" Retry="LoadAsync" />
+    }
+    else
+    {
+        <div class="results-header"><h2>Matching Results</h2><span class="field-hint">@totalItems employee(s)</span></div>
+        <DataTable Items="@items" IsLoading="@isLoading" RowTemplate="@RowTemplate" HeaderTemplate="@HeaderTemplate" />
+    }
+</section>
+
+<AppModal IsOpen="@isFormOpen" Title="Add New Employee Benefit & Compensation" Closed="CloseFormAsync">
+    <ChildContent><EmployeeBenefitForm Employees="@employees" Model="@editing" ErrorMessage="@saveError" OnSave="HandleSaveAsync" OnCancel="CloseFormAsync" /></ChildContent>
+</AppModal>
+<ToastHost IsVisible="@isToastVisible" Message="@toastMessage" Dismissed="DismissToastAsync" />
+
+@code {
+    private readonly CancellationToken cancellationToken = CancellationToken.None;
+    private IReadOnlyList<EmployeeBenefitEntity> items = Array.Empty<EmployeeBenefitEntity>();
+    private IReadOnlyList<Employee> employees = Array.Empty<Employee>();
+    private EmployeeBenefitEntity? editing;
+    private string employeeId = string.Empty;
+    private string fullName = string.Empty;
+    private string account = string.Empty;
+    private string errorMessage = string.Empty;
+    private string saveError = string.Empty;
+    private string toastMessage = string.Empty;
+    private int totalItems;
+    private bool isLoading = true;
+    private bool isFormOpen;
+    private bool isToastVisible;
+
+    private RenderFragment HeaderTemplate => builder =>
+    {
+        var sequence = 0;
+        builder.OpenElement(sequence++, "tr");
+        foreach (var heading in new[] { "Employee ID", "Full Name", "Employee Group", "Type", "Element Code", "Element Name", "Amount", "Currency", "Effective Start Date", "Effective End Date" })
+        {
+            builder.OpenElement(sequence++, "th"); builder.AddContent(sequence++, heading); builder.CloseElement();
+        }
+        builder.CloseElement();
+    };
+
+    private RenderFragment<EmployeeBenefitEntity> RowTemplate => item => builder =>
+    {
+        var sequence = 0;
+        builder.OpenElement(sequence++, "tr");
+        AddCell(builder, ref sequence, item.EmployeeId);
+        AddCell(builder, ref sequence, item.EmployeeName);
+        AddCell(builder, ref sequence, item.EmployeeGroup);
+        AddCell(builder, ref sequence, item.Type);
+        AddCell(builder, ref sequence, item.ElementCode);
+        AddCell(builder, ref sequence, item.Element);
+        AddCell(builder, ref sequence, item.Amount.ToString("N0"));
+        AddCell(builder, ref sequence, item.Currency);
+        AddCell(builder, ref sequence, item.EffectiveStartDate?.ToString("dd/MM/yyyy"));
+        AddCell(builder, ref sequence, item.EffectiveEndDate?.ToString("dd/MM/yyyy"));
+        builder.CloseElement();
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var employeeResult = await EmployeeService.SearchEmployeesAsync(new(1, 100), cancellationToken);
+        employees = employeeResult.Items;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        isLoading = true;
+        errorMessage = string.Empty;
+        try
+        {
+            var result = await EmployeeBenefitService.SearchAsync(new EmployeeBenefitSearchQuery { EmployeeId = employeeId, FullName = fullName, Account = account, PageSize = 25 }, cancellationToken);
+            items = result.Items;
+            totalItems = result.TotalCount;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException) { errorMessage = exception.Message; }
+        finally { isLoading = false; }
+    }
+
+    private async Task ApplySearchAsync() { await LoadAsync(); }
+    private async Task ClearSearchAsync() { employeeId = fullName = account = string.Empty; await LoadAsync(); }
+    private void OpenCreate() { editing = null; saveError = string.Empty; isFormOpen = true; }
+    private Task CloseFormAsync() { isFormOpen = false; editing = null; saveError = string.Empty; return Task.CompletedTask; }
+    private async Task HandleSaveAsync(EmployeeBenefitEntity item)
+    {
+        try { await EmployeeBenefitService.SaveAsync(item, cancellationToken); await CloseFormAsync(); await LoadAsync(); ShowToast("Saved"); }
+        catch (InvalidOperationException exception) { saveError = exception.Message; }
+    }
+    private void ShowToast(string message) { toastMessage = message; isToastVisible = true; }
+    private Task DismissToastAsync() { isToastVisible = false; return Task.CompletedTask; }
+
+    private static void AddCell(RenderTreeBuilder builder, ref int sequence, string? value)
+    {
+        builder.OpenElement(sequence++, "td"); builder.AddContent(sequence++, string.IsNullOrWhiteSpace(value) ? "—" : value); builder.CloseElement();
+    }
+}

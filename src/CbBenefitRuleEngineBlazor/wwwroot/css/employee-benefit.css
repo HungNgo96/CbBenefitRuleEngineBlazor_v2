@@ -1,0 +1,58 @@
+.employee-benefit-page .search-card,
+.employee-benefit-compensation-page .search-card {
+    background: var(--color-surface-muted);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    margin: 18px 0 24px;
+    padding: 18px;
+}
+
+.search-card-head { border-bottom: 1px solid var(--color-border-soft); margin-bottom: 16px; padding-bottom: 10px; }
+.search-card-head h2, .results-header h2 { font-size: 16px; margin: 0; }
+.search-grid { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.search-actions { justify-content: flex-end; margin-top: 18px; }
+.results-header { align-items: center; display: flex; justify-content: space-between; margin: 18px 0 10px; }
+
+.amount-field { display: grid; grid-template-columns: 1fr 120px; gap: 8px; }
+.overview-box { background: var(--color-surface-muted); border: 1px solid var(--color-border-soft); border-radius: var(--radius-md); margin-top: 18px; padding: 14px; }
+.overview-grid { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }
+
+.employee-benefit-detail-page .page-header { align-items: flex-start; }
+.profile-layout { display: grid; gap: 20px; grid-template-columns: 280px minmax(0, 1fr); }
+.detail-sidebar { display: grid; align-content: start; gap: 14px; }
+.card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 18px; }
+.emp-card h2 { font-size: 18px; margin: 12px 0 8px; }
+.avatar-lg { align-items: center; background: var(--color-primary-soft); border-radius: 50%; color: var(--color-primary); display: flex; font-size: 20px; font-weight: 700; height: 58px; justify-content: center; width: 58px; }
+.meta-list { display: grid; gap: 10px; margin-top: 18px; }
+.meta-list div, .sum-row { align-items: center; display: flex; justify-content: space-between; gap: 8px; }
+.meta-list span, .stat-lbl, .stat-sub { color: var(--color-text-secondary); font-size: 12px; }
+.period-box { display: grid; gap: 12px; }
+.summary-box { display: grid; gap: 12px; }
+.sum-total { border-top: 1px solid var(--color-border-soft); font-weight: 700; padding-top: 12px; }
+.detail-content { display: grid; gap: 16px; min-width: 0; }
+.stats-row { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stat { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 14px; }
+.stat-val { color: var(--color-primary); font-size: 21px; font-weight: 700; margin: 8px 0; }
+.trend-placeholder h2 { font-size: 16px; margin: 0; }
+.trend-bars { align-items: end; border-bottom: 1px solid var(--color-border); display: flex; gap: 48px; height: 145px; margin-top: 18px; padding: 10px 20px 0; }
+.trend-point { align-items: center; display: flex; gap: 5px; height: 100%; position: relative; }
+.trend-point strong { bottom: -26px; font-size: 11px; position: absolute; white-space: nowrap; }
+.trend-cash, .trend-noncash { align-self: end; border-radius: 4px 4px 0 0; display: block; width: 20px; }
+.trend-cash { background: #0968d2; }
+.trend-noncash { background: #f36f21; }
+.benefit-value-section { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); overflow: hidden; }
+.benefit-value-section > header { align-items: center; border-bottom: 1px solid var(--color-border-soft); display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 16px; }
+.benefit-value-section > header h2 { margin: 0; font-size: 16px; }
+.benefit-value-section > header p { color: var(--color-text-secondary); flex-basis: 100%; margin: 0; font-size: 12px; }
+.benefit-value-section.cash > header { border-left: 4px solid #0968d2; }
+.benefit-value-section.noncash > header { border-left: 4px solid #f36f21; }
+.benefit-value-section.nonquant > header { border-left: 4px solid #12b76a; }
+.benefit-value-section .data-table { border: 0; }
+
+@media (max-width: 900px) {
+    .search-grid, .stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .profile-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+    .search-grid, .stats-row, .overview-grid { grid-template-columns: 1fr; }
+}

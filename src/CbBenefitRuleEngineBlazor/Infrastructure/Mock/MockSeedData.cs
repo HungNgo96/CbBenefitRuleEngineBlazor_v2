@@ -128,12 +128,53 @@ public static class MockSeedData
 
     public static IReadOnlyList<Employee> CreateEmployees() => new[]
     {
-        NewEmployee("FE-2204", "Nguyễn Thị Hương", "FPT", "Kỹ thuật phần mềm", RecordStatus.Active),
-        NewEmployee("FE-1987", "Trần Văn An", "FPT IS", "Kinh doanh B2B", RecordStatus.Active),
-        NewEmployee("FS-3312", "Lê Minh Khôi", "FSOFT", "Quản lý sản phẩm", RecordStatus.Active),
-        NewEmployee("FT-0891", "Phạm Thị Lan", "FPT", "Nhân sự", RecordStatus.Inactive),
-        NewEmployee("FE-2561", "Hoàng Văn Đức", "FPT", "Kỹ thuật hạ tầng", RecordStatus.Active)
+        NewEmployee("FE-2204", "Nguyễn Thị Hương", "huong.nt@fpt.com.vn", "0912345671", "079090012341", new DateOnly(1990, 3, 15), "FPT", "Kỹ thuật phần mềm", "L5", RecordStatus.Active),
+        NewEmployee("FE-1987", "Trần Văn An", "an.tv@fpt.com.vn", "0912345672", "079088012342", new DateOnly(1988, 11, 22), "FPT IS", "Kinh doanh B2B", "L4", RecordStatus.Active),
+        NewEmployee("FS-3312", "Lê Minh Khôi", "khoi.lm@fsoft.com.vn", "0912345673", "079085012343", new DateOnly(1985, 7, 8), "FSOFT", "Quản lý sản phẩm", "L6", RecordStatus.Active),
+        NewEmployee("FT-0891", "Phạm Thị Lan", "lan.pt@fpt.com.vn", "0912345674", "079001012344", new DateOnly(2001, 1, 30), "FPT", "Nhân sự", "L3", RecordStatus.Inactive),
+        NewEmployee("FE-2561", "Hoàng Văn Đức", "duc.hv@fpt.com.vn", "0912345675", "079091012345", new DateOnly(1991, 9, 12), "FPT", "Kỹ thuật hạ tầng", "L5", RecordStatus.Active)
     }.Select(WithId).ToArray();
+
+    public static IReadOnlyList<EmployeeBenefit> CreateEmployeeBenefits() =>
+    [
+        NewEmployeeBenefit("FE-2204", "CB_SENIORITY_5Y", "Thưởng thâm niên 5 năm", "Cash", 1_000_000m, "Thưởng", "VND"),
+        NewEmployeeBenefit("FE-2204", "BASE001", "Lương cơ bản", "Cash", 8_000_000m, "Lương", "VND"),
+        NewEmployeeBenefit("FE-2204", "KPI001", "Thưởng KPI", "Cash", 4_500_000m, "Thưởng", "VND"),
+        NewEmployeeBenefit("FE-2204", "B-FPTCARE", "FPTcare – Bảo hiểm sức khỏe", "Non-Cash", 12_000_000m, "Bảo hiểm", "Gói dịch vụ (Package)"),
+        NewEmployeeBenefit("FE-2204", "B-VOUCHER", "Voucher quà tặng", "Non-Cash", 2_150_000m, "Phúc lợi", "VND"),
+        NewEmployeeBenefit("FE-2204", "WELL001", "Wellness Day", "Non-Quantifiable", 0m, "Phúc lợi", "Ngày (Day)"),
+        NewEmployeeBenefit("FE-2204", "FLEX001", "Làm việc linh hoạt", "Non-Quantifiable", 0m, "Phúc lợi", "Ngày (Day)"),
+        NewEmployeeBenefit("FE-1987", "KPI001", "Thưởng KPI", "Cash", 5_000_000m, "Thưởng", "VND"),
+        NewEmployeeBenefit("FE-1987", "B-FPTCARE", "FPTcare – Bảo hiểm sức khỏe", "Non-Cash", 4_000_000m, "Bảo hiểm", "Gói dịch vụ (Package)"),
+        NewEmployeeBenefit("FS-3312", "BASE001", "Lương cơ bản", "Cash", 18_200_000m, "Lương", "VND"),
+        NewEmployeeBenefit("FS-3312", "B-VOUCHER", "Voucher quà tặng", "Non-Cash", 6_500_000m, "Phúc lợi", "VND")
+    ];
+
+    public static IReadOnlyList<EmployeeBenefitAttribute> CreateEmployeeBenefitAttributes() =>
+    [
+        new EmployeeBenefitAttribute
+        {
+            Id = Guid.NewGuid(), EmployeeId = "FE-2204", EmployeeName = "Nguyễn Thị Hương",
+            ParameterCode = "CTY", ParameterName = "Công ty", DataType = ParameterDataType.Text,
+            Value = "FPT", StartDate = new DateOnly(2026, 1, 1), Status = RecordStatus.Active
+        },
+        new EmployeeBenefitAttribute
+        {
+            Id = Guid.NewGuid(), EmployeeId = "FE-2204", EmployeeName = "Nguyễn Thị Hương",
+            ParameterCode = "SONAM_TNIEM", ParameterName = "Số năm thâm niên", DataType = ParameterDataType.Integer,
+            Value = "5", StartDate = new DateOnly(2026, 1, 1), Status = RecordStatus.Active
+        }
+    ];
+
+    private static EmployeeBenefit NewEmployeeBenefit(
+        string employeeId, string elementCode, string element, string valueType,
+        decimal amount, string type, string unit) => new()
+    {
+        Id = Guid.NewGuid(), EmployeeId = employeeId, ElementCode = elementCode, Element = element,
+        Type = type == "Thưởng" ? "Compensation" : "Benefit", ValueType = valueType, Amount = amount,
+        Currency = "VND", Note = type, EffectiveStartDate = new DateOnly(2026, 1, 1),
+        EffectiveEndDate = new DateOnly(2026, 12, 31), Status = RecordStatus.Active
+    };
 
     private static ParameterDefinition NewParameter(string code, string name, ParameterDataType dataType) => new()
     {
@@ -179,15 +220,26 @@ public static class MockSeedData
     private static Employee NewEmployee(
         string employeeCode,
         string fullName,
+        string email,
+        string phone,
+        string nationalId,
+        DateOnly dateOfBirth,
         string company,
         string department,
+        string position,
         RecordStatus status) => new()
     {
         EmployeeCode = employeeCode,
         EmployeeId = employeeCode,
         FullName = fullName,
+        Account = employeeCode.ToLowerInvariant(),
+        Email = email,
+        Phone = phone,
+        NationalId = nationalId,
+        DateOfBirth = dateOfBirth,
         Company = company,
         Department = department,
+        Position = position,
         EmploymentStatus = status == RecordStatus.Active ? "Active" : "Inactive",
         Status = status
     };
@@ -279,6 +331,7 @@ public static class MockSeedData
         EmployeeCode = item.EmployeeCode,
         EmployeeId = item.EmployeeId,
         FullName = item.FullName,
+        DateOfBirth = item.DateOfBirth,
         Account = item.Account,
         Email = item.Email,
         Phone = item.Phone,

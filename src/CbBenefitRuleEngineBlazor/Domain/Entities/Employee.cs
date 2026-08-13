@@ -8,6 +8,7 @@ public sealed class Employee
     public string EmployeeCode { get; init; } = string.Empty;
     public string? EmployeeId { get; init; }
     public string FullName { get; init; } = string.Empty;
+    public DateOnly? DateOfBirth { get; init; }
     public string? Account { get; init; }
     public string? Email { get; init; }
     public string? Phone { get; init; }

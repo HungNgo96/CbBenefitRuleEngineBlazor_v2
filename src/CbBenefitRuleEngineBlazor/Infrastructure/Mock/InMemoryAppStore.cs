@@ -10,4 +10,6 @@ public sealed class InMemoryAppStore
     internal List<ParameterDefinition> Parameters { get; } = MockSeedData.CreateParameters().ToList();
     internal List<ElementMapping> ElementMappings { get; } = MockSeedData.CreateElementMappings().ToList();
     internal List<Employee> Employees { get; } = MockSeedData.CreateEmployees().ToList();
+    internal List<EmployeeBenefit> EmployeeBenefits { get; } = MockSeedData.CreateEmployeeBenefits().ToList();
+    internal List<EmployeeBenefitAttribute> EmployeeBenefitAttributes { get; } = MockSeedData.CreateEmployeeBenefitAttributes().ToList();
 }

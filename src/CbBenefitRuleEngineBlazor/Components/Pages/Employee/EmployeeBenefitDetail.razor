@@ -1,0 +1,99 @@
+@page "/employee-benefit/{EmployeeId:guid}"
+@using System.Globalization
+@using CbBenefitRuleEngineBlazor.Application.Abstractions
+@using EmployeeBenefitEntity = CbBenefitRuleEngineBlazor.Domain.Entities.EmployeeBenefit
+@using CbBenefitRuleEngineBlazor.Domain.Entities
+@using CbBenefitRuleEngineBlazor.Domain.Enums
+@using Microsoft.AspNetCore.Components.Rendering
+@inject IEmployeeBenefitService EmployeeBenefitService
+
+<PageTitle>Employee Benefit Detail</PageTitle>
+
+@if (isLoading)
+{
+    <LoadingState />
+}
+else if (detail is null)
+{
+    <ErrorState Message="Employee was not found." />
+}
+else
+{
+    <section class="catalog-page employee-benefit-detail-page" aria-labelledby="employee-benefit-detail-title">
+        <div class="breadcrumb"><a href="/employee-benefit">Employee Benefit</a><span class="sep">›</span><span>@detail.Employee.FullName · @EmployeeKey</span></div>
+        <header class="page-header">
+            <div><p class="page-kicker">Employee Benefit · Detail</p><h1 id="employee-benefit-detail-title">@detail.Employee.FullName <span class="field-hint">· @EmployeeKey</span></h1><p class="page-desc">@detail.Employee.Position · @detail.Employee.Department</p></div>
+            <div class="form-actions"><button class="btn btn-primary add-employee-benefit-item" type="button" @onclick="OpenAddItem">＋ Thêm khoản</button><a class="btn btn-secondary" href="/employee-benefit">Quay lại</a></div>
+        </header>
+        <div class="profile-layout">
+            <aside class="detail-sidebar">
+                <div class="card emp-card"><div class="avatar-lg">@Initials</div><h2>@detail.Employee.FullName</h2><span class="status-badge @(detail.Employee.Status == RecordStatus.Active ? "success" : "neutral")">@(detail.Employee.Status == RecordStatus.Active ? "Đang làm việc" : "Đã nghỉ việc")</span><div class="meta-list"><div><span>Mã NV</span><strong>@EmployeeKey</strong></div><div><span>Cấp bậc</span><strong>@detail.Employee.Position</strong></div><div><span>Pháp nhân</span><strong>@detail.Employee.Company</strong></div><div><span>Phòng ban</span><strong>@detail.Employee.Department</strong></div></div></div>
+                <div class="card period-box"><strong>Kỳ xem</strong><div class="radio-options"><label class="radio-option"><input type="radio" name="detail-period" checked />Tháng</label><label class="radio-option"><input type="radio" name="detail-period" />Quý</label><label class="radio-option"><input type="radio" name="detail-period" />Năm</label></div><select aria-label="View period"><option>Tháng 06/2026</option><option>Tháng 05/2026</option></select></div>
+                <div class="card summary-box"><strong>Tổng quan kỳ này</strong><div class="sum-row"><span>Tổng Cash</span><strong>@FormatMoney(detail.TotalCash)</strong></div><div class="sum-row"><span>Tổng Non-Cash</span><strong>@FormatMoney(detail.TotalNonCash)</strong></div><div class="sum-row sum-total"><span>Tổng đãi ngộ</span><strong>@FormatMoney(detail.TotalReward)</strong></div><div class="field-hint">@detail.NonQuantifiableCount khoản Non-Quantifiable — không tính vào tổng tiền</div></div>
+            </aside>
+            <main class="detail-content">
+                <div class="stats-row"><div class="stat"><div class="stat-lbl">Tổng đãi ngộ (Cash + Non-Cash)</div><div class="stat-val">@FormatMoney(detail.TotalReward)</div><div class="stat-sub">Kỳ: Tháng 06/2026</div></div><div class="stat"><div class="stat-lbl">Cash</div><div class="stat-val">@FormatMoney(detail.TotalCash)</div><div class="stat-sub">@Percentage(detail.TotalCash, detail.TotalReward)% tổng đãi ngộ</div></div><div class="stat"><div class="stat-lbl">Non-Cash</div><div class="stat-val">@FormatMoney(detail.TotalNonCash)</div><div class="stat-sub">@Percentage(detail.TotalNonCash, detail.TotalReward)% tổng đãi ngộ</div></div><div class="stat"><div class="stat-lbl">Non-Quantifiable</div><div class="stat-val">@detail.NonQuantifiableCount</div><div class="stat-sub">khoản không quy đổi tiền</div></div></div>
+                <section class="card trend-placeholder"><h2>Biểu đồ xu hướng đãi ngộ</h2><p>Trend placeholder · dữ liệu mock theo kỳ xem</p><div class="trend-bars">@foreach (var point in detail.Trend) { <div class="trend-point"><strong>@point.Period</strong><span class="trend-cash" style="height:@BarHeight(point.Cash, detail.Trend.Max(x => x.Cash))px"></span><span class="trend-noncash" style="height:@BarHeight(point.NonCash, detail.Trend.Max(x => x.NonCash))px"></span></div> }</div><div class="field-hint">Cash · Non-Cash</div></section>
+                @RenderBenefitSection("Cash", "Lương, phụ cấp, thưởng, phúc lợi quy đổi tiền mặt", detail.Benefits.Where(item => item.ValueType == "Cash").ToArray(), "cash")
+                @RenderBenefitSection("Non-Cash", "Phúc lợi hiện vật, bảo hiểm do doanh nghiệp đóng", detail.Benefits.Where(item => item.ValueType == "Non-Cash").ToArray(), "noncash")
+                @RenderBenefitSection("Non-Quantifiable", "Không quy đổi ra tiền — không cộng vào Tổng đãi ngộ", detail.Benefits.Where(item => item.ValueType == "Non-Quantifiable").ToArray(), "nonquant")
+            </main>
+        </div>
+    </section>
+}
+
+<AppModal IsOpen="@isFormOpen" Title="Thêm khoản đãi ngộ" Closed="CloseFormAsync">
+    <ChildContent>
+        <EditForm Model="@itemForm" OnValidSubmit="SaveItemAsync"><DataAnnotationsValidator /><ValidationSummary />
+            <div class="form-grid"><div class="form-field full-width"><label>Loại giá trị <span class="required">*</span></label><div class="radio-options">@foreach (var type in ValueTypes) { <label class="radio-option"><input type="radio" name="employee-benefit-value-type" value="@type" checked="@(itemForm.ValueType == type)" @onchange="() => itemForm.ValueType = type" />@type</label> }</div><div class="field-hint">@ValueTypeHint</div></div>
+                <div class="form-field full-width"><label for="detail-benefit-name">Tên khoản đãi ngộ <span class="required">*</span></label><InputText id="detail-benefit-name" @bind-Value="itemForm.Element" /><ValidationMessage For="@(() => itemForm.Element)" /></div>
+                <div class="form-field"><label for="detail-benefit-start-date">Ngày hiệu lực <span class="required">*</span></label><InputText id="detail-benefit-start-date" type="date" @bind-Value="itemForm.StartDate" /><ValidationMessage For="@(() => itemForm.StartDate)" /></div>
+                <div class="form-field"><label for="detail-benefit-unit">Đơn vị (Benefit Unit)</label><select id="detail-benefit-unit" @bind="itemForm.Currency"><option>VND</option><option>USD</option><option>Gói dịch vụ (Package)</option><option>Ngày (Day)</option></select></div>
+                <div class="form-field"><label for="detail-benefit-amount">Giá trị</label><InputText id="detail-benefit-amount" type="number" @bind-Value="itemForm.Amount" disabled="@(itemForm.ValueType == "Non-Quantifiable")" /></div>
+                <div class="form-field full-width"><label for="detail-benefit-note">Mô tả / Ghi chú</label><InputTextArea id="detail-benefit-note" @bind-Value="itemForm.Note" /></div></div>
+            <div class="form-actions"><button class="btn btn-secondary" type="button" @onclick="CloseFormAsync">Hủy</button><button class="btn btn-primary" type="submit">Lưu</button></div>
+        </EditForm>
+    </ChildContent>
+</AppModal>
+<ToastHost IsVisible="@isToastVisible" Message="@toastMessage" Dismissed="DismissToastAsync" />
+
+@code {
+    [Parameter] public Guid EmployeeId { get; set; }
+    private readonly CancellationToken cancellationToken = CancellationToken.None;
+    private EmployeeBenefitDetailModel? detail;
+    private bool isLoading = true;
+    private bool isFormOpen;
+    private bool isToastVisible;
+    private string toastMessage = string.Empty;
+    private static readonly string[] ValueTypes = ["Cash", "Non-Cash", "Non-Quantifiable"];
+    private ItemFormModel itemForm = new();
+    private string EmployeeKey => detail?.Employee.EmployeeId ?? detail?.Employee.EmployeeCode ?? string.Empty;
+    private string Initials => string.Concat((detail?.Employee.FullName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(3).Select(item => item[0])).ToUpperInvariant();
+    private string ValueTypeHint => itemForm.ValueType switch { "Non-Cash" => "Non-Cash: có giá trị quy đổi, cộng vào Tổng đãi ngộ.", "Non-Quantifiable" => "Non-Quantifiable: không quy đổi tiền.", _ => "Cash: có giá trị bằng tiền mặt, cộng vào Tổng đãi ngộ." };
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+    private async Task LoadAsync() { isLoading = true; detail = await EmployeeBenefitService.GetEmployeeDetailAsync(EmployeeId, cancellationToken); isLoading = false; }
+    private void OpenAddItem() { itemForm = new ItemFormModel { ValueType = "Cash", StartDate = DateTime.Today.ToString("yyyy-MM-dd") }; isFormOpen = true; }
+    private Task CloseFormAsync() { isFormOpen = false; return Task.CompletedTask; }
+    private async Task SaveItemAsync() { await EmployeeBenefitService.SaveAsync(itemForm.ToEntity(EmployeeKey), cancellationToken); await CloseFormAsync(); await LoadAsync(); toastMessage = "Saved"; isToastVisible = true; }
+    private Task DismissToastAsync() { isToastVisible = false; return Task.CompletedTask; }
+    private static string FormatMoney(decimal amount) => amount.ToString("N0", CultureInfo.InvariantCulture).Replace(",", ".", StringComparison.Ordinal);
+    private static string Percentage(decimal amount, decimal total) => total == 0 ? "0" : (amount / total * 100).ToString("0.0");
+    private static int BarHeight(decimal value, decimal max) => max == 0 ? 8 : Math.Max(8, (int)(value / max * 100));
+
+    private RenderFragment RenderBenefitSection(string title, string subtitle, IReadOnlyList<EmployeeBenefitEntity> benefits, string cssClass) => builder =>
+    {
+        var sequence = 0; builder.OpenElement(sequence++, "section"); builder.AddAttribute(sequence++, "class", "benefit-value-section " + cssClass);
+        builder.OpenElement(sequence++, "header"); builder.OpenElement(sequence++, "h2"); builder.AddContent(sequence++, title); builder.CloseElement(); builder.OpenElement(sequence++, "span"); builder.AddContent(sequence++, $"{benefits.Count} khoản"); builder.CloseElement(); builder.OpenElement(sequence++, "p"); builder.AddContent(sequence++, subtitle); builder.CloseElement(); builder.CloseElement();
+        builder.OpenElement(sequence++, "table"); builder.AddAttribute(sequence++, "class", "data-table"); builder.OpenElement(sequence++, "thead"); builder.OpenElement(sequence++, "tr"); foreach (var heading in title == "Non-Quantifiable" ? new[] { "Khoản đãi ngộ", "Phân loại", "Nguồn", "Đơn vị", "Mô tả", "Hiệu lực" } : new[] { "Khoản đãi ngộ", "Phân loại", "Nguồn", "Gán", "Đơn vị", "Giá trị", "Thực nhận", "Hiệu lực" }) { builder.OpenElement(sequence++, "th"); builder.AddContent(sequence++, heading); builder.CloseElement(); } builder.CloseElement(); builder.CloseElement(); builder.OpenElement(sequence++, "tbody"); foreach (var item in benefits) { builder.OpenElement(sequence++, "tr"); AddTableCell(builder, ref sequence, item.Element); AddTableCell(builder, ref sequence, item.Note); AddTableCell(builder, ref sequence, "C&B Benefit"); AddTableCell(builder, ref sequence, item.Currency); if (title != "Non-Quantifiable") { AddTableCell(builder, ref sequence, item.Currency); AddTableCell(builder, ref sequence, item.Amount.ToString("N0")); AddTableCell(builder, ref sequence, item.Amount.ToString("N0")); } else { AddTableCell(builder, ref sequence, item.Note); } AddTableCell(builder, ref sequence, $"{item.EffectiveStartDate:dd/MM/yyyy} – {item.EffectiveEndDate:dd/MM/yyyy}"); builder.CloseElement(); } builder.CloseElement(); builder.CloseElement(); builder.CloseElement();
+    };
+    private static void AddTableCell(RenderTreeBuilder builder, ref int sequence, string? value) { builder.OpenElement(sequence++, "td"); builder.AddContent(sequence++, value ?? "—"); builder.CloseElement(); }
+
+    private sealed class ItemFormModel
+    {
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Name is required.")] public string? Element { get; set; }
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Effective date is required.")] public string? StartDate { get; set; }
+        public string ValueType { get; set; } = "Cash"; public string Currency { get; set; } = "VND"; public string? Amount { get; set; } public string? Note { get; set; }
+        public EmployeeBenefitEntity ToEntity(string employeeId) => new EmployeeBenefitEntity { EmployeeId = employeeId, Element = Element?.Trim() ?? string.Empty, ElementCode = Element?.Trim() ?? string.Empty, ValueType = ValueType, Currency = Currency, Amount = decimal.TryParse(Amount, out var amount) ? amount : 0, Note = Note?.Trim(), Type = "Benefit", EffectiveStartDate = DateOnly.TryParseExact(StartDate, "yyyy-MM-dd", out var date) ? date : null, Status = RecordStatus.Active };
+    }
+}

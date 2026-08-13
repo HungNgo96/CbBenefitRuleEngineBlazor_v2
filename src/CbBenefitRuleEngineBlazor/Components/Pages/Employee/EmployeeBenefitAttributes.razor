@@ -1,0 +1,150 @@
+@page "/employee-benefit/attributes"
+@page "/employee-benefit/attributes/{EmployeeId:guid}"
+@using CbBenefitRuleEngineBlazor.Application.Abstractions
+@using CbBenefitRuleEngineBlazor.Application.Contracts
+@using CbBenefitRuleEngineBlazor.Domain.Entities
+@using CbBenefitRuleEngineBlazor.Domain.Enums
+@using Microsoft.AspNetCore.Components.Rendering
+@inject IEmployeeBenefitService EmployeeBenefitService
+@inject IEmployeeService EmployeeService
+@inject ICatalogService CatalogService
+
+<PageTitle>Employee Benefit Attributes</PageTitle>
+
+<section class="catalog-page employee-benefit-attributes-page" aria-labelledby="employee-benefit-attributes-title">
+    <header class="page-header"><div><p class="page-kicker">Employee Benefit</p><h1 id="employee-benefit-attributes-title">Employee Benefit Attributes</h1></div><button class="btn btn-primary create-employee-attribute" type="button" @onclick="OpenCreate">＋ Create</button></header>
+    <div class="toolbar"><SearchPanel Label="Search employee attributes" Placeholder="Search employee, Parameter..." Value="@search" SearchChanged="HandleSearchChanged" /></div>
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <ErrorState Message="@errorMessage" Retry="LoadAsync" />
+    }
+    else
+    {
+        <DataTable Items="@items" IsLoading="@isLoading" RowTemplate="@RowTemplate" HeaderTemplate="@HeaderTemplate" />
+    }
+</section>
+
+<AppModal IsOpen="@isFormOpen" Title="Thêm mới Employee Benefit Attribute" Closed="CloseFormAsync">
+    <ChildContent>
+        <EditForm Model="@form" OnValidSubmit="SaveAttributeAsync">
+            <DataAnnotationsValidator /><ValidationSummary />
+            @if (!string.IsNullOrWhiteSpace(saveError)) { <div class="form-error" role="alert">@saveError</div> }
+            <div class="form-grid">
+                <div class="form-field full-width"><label for="employee-attribute-employee">Employee <span class="required">*</span></label><select id="employee-attribute-employee" @bind="form.EmployeeId"><option value="">Chọn nhân viên</option>@foreach (var employee in employees) { <option value="@EmployeeKey(employee)">@employee.FullName · @EmployeeKey(employee)</option> }</select><ValidationMessage For="@(() => form.EmployeeId)" /></div>
+                <div class="form-field"><label for="employee-attribute-start-date">Start Date <span class="required">*</span></label><InputText id="employee-attribute-start-date" type="date" @bind-Value="form.StartDate" /><ValidationMessage For="@(() => form.StartDate)" /></div>
+                <div class="form-field"><label for="employee-attribute-end-date">End Date</label><InputText id="employee-attribute-end-date" type="date" @bind-Value="form.EndDate" /></div>
+                <div class="form-field full-width"><label for="employee-attribute-parameter">Parameter <span class="required">*</span></label><select id="employee-attribute-parameter" @bind="form.ParameterCode" @bind:after="HandleParameterChanged"><option value="">Chọn Parameter</option>@foreach (var parameter in parameters) { <option value="@parameter.Code">@parameter.Name (@parameter.Code)</option> }</select><ValidationMessage For="@(() => form.ParameterCode)" /><div class="field-hint">Control and value type are driven by Parameter configuration.</div></div>
+                <div class="form-field full-width"><label for="employee-attribute-value">Attribute <span class="required">*</span></label>
+                    @if (SelectedParameter?.DataType == ParameterDataType.Boolean)
+                    { <select id="employee-attribute-value-bool" @bind="form.Value"><option value="">Chọn giá trị</option><option value="True">True</option><option value="False">False</option></select> }
+                    else if (SelectedParameter?.DataType == ParameterDataType.Integer)
+                    { <input id="employee-attribute-value-integer" type="number" @bind="form.Value" /> }
+                    else if (SelectedParameter?.DataType == ParameterDataType.Decimal)
+                    { <input id="employee-attribute-value-decimal" type="number" step="any" @bind="form.Value" /> }
+                    else if (SelectedParameter?.DataType == ParameterDataType.Date)
+                    { <InputText id="employee-attribute-value-date" type="date" @bind-Value="form.Value" /> }
+                    else
+                    { <input id="employee-attribute-value-text" type="text" @bind="form.Value" placeholder="Nhập giá trị" /> }
+                    <ValidationMessage For="@(() => form.Value)" />
+                </div>
+                <div class="form-field full-width"><label for="employee-attribute-note">Note</label><textarea id="employee-attribute-note" @bind="form.Note" placeholder="Nhập ghi chú"></textarea></div>
+                <div class="form-field"><label for="employee-attribute-status">Status</label><select id="employee-attribute-status" @bind="form.Status"><option value="Active">Active</option><option value="Inactive">Inactive</option></select></div>
+            </div>
+            <div class="form-actions"><button class="btn btn-secondary" type="button" @onclick="CloseFormAsync">Cancel</button><button class="btn btn-primary" type="submit">Save</button></div>
+        </EditForm>
+    </ChildContent>
+</AppModal>
+<ToastHost IsVisible="@isToastVisible" Message="@toastMessage" Dismissed="DismissToastAsync" />
+
+@code {
+    [Parameter] public Guid? EmployeeId { get; set; }
+    private readonly CancellationToken cancellationToken = CancellationToken.None;
+    private IReadOnlyList<EmployeeBenefitAttribute> items = Array.Empty<EmployeeBenefitAttribute>();
+    private IReadOnlyList<Employee> employees = Array.Empty<Employee>();
+    private IReadOnlyList<ParameterDefinition> parameters = Array.Empty<ParameterDefinition>();
+    private AttributeFormModel form = new();
+    private ParameterDefinition? SelectedParameter => parameters.FirstOrDefault(item => string.Equals(item.Code, form.ParameterCode, StringComparison.OrdinalIgnoreCase));
+    private string search = string.Empty;
+    private string errorMessage = string.Empty;
+    private string saveError = string.Empty;
+    private string toastMessage = string.Empty;
+    private bool isLoading = true;
+    private bool isFormOpen;
+    private bool isToastVisible;
+
+    private RenderFragment HeaderTemplate => builder =>
+    {
+        var sequence = 0; builder.OpenElement(sequence++, "tr");
+        foreach (var heading in new[] { "Employee", "Parameter", "Attribute", "Start Date", "End Date", "Note", "Status" }) { builder.OpenElement(sequence++, "th"); builder.AddContent(sequence++, heading); builder.CloseElement(); }
+        builder.CloseElement();
+    };
+    private RenderFragment<EmployeeBenefitAttribute> RowTemplate => item => builder =>
+    {
+        var sequence = 0; builder.OpenElement(sequence++, "tr");
+        AddCell(builder, ref sequence, $"{item.EmployeeName} · {item.EmployeeId}"); AddCell(builder, ref sequence, item.ParameterCode); AddCell(builder, ref sequence, item.Value); AddCell(builder, ref sequence, item.StartDate?.ToString("dd/MM/yyyy")); AddCell(builder, ref sequence, item.EndDate?.ToString("dd/MM/yyyy")); AddCell(builder, ref sequence, item.Note);
+        builder.OpenElement(sequence++, "td"); builder.AddMarkupContent(sequence++, item.Status == RecordStatus.Active ? "<span class=\"status-badge success\">Active</span>" : "<span class=\"status-badge neutral\">Inactive</span>"); builder.CloseElement(); builder.CloseElement();
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var employeeResult = await EmployeeService.SearchEmployeesAsync(new(1, 100), cancellationToken);
+        employees = employeeResult.Items;
+        var parameterResult = await CatalogService.SearchParametersAsync(new(1, 100), cancellationToken);
+        parameters = parameterResult.Items;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        isLoading = true; errorMessage = string.Empty;
+        try
+        {
+            var source = new List<EmployeeBenefitAttribute>();
+            var selectedEmployees = EmployeeId is null ? employees : employees.Where(item => item.Id == EmployeeId.Value).ToArray();
+            foreach (var employee in selectedEmployees)
+            {
+                var detail = await EmployeeBenefitService.GetEmployeeDetailAsync(employee.Id, cancellationToken);
+                if (detail is not null) source.AddRange(detail.Attributes);
+            }
+            items = string.IsNullOrWhiteSpace(search) ? source : source.Where(item => $"{item.EmployeeName} {item.EmployeeId} {item.ParameterCode} {item.Value}".Contains(search, StringComparison.OrdinalIgnoreCase)).ToArray();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException) { errorMessage = exception.Message; }
+        finally { isLoading = false; }
+    }
+
+    private async Task HandleSearchChanged(string value) { search = value; await LoadAsync(); }
+    private void OpenCreate()
+    {
+        var employee = EmployeeId is null ? employees.FirstOrDefault() : employees.FirstOrDefault(item => item.Id == EmployeeId.Value);
+        form = new AttributeFormModel { EmployeeId = employee is null ? string.Empty : EmployeeKey(employee), StartDate = DateTime.Today.ToString("yyyy-MM-dd"), Status = RecordStatus.Active };
+        saveError = string.Empty; isFormOpen = true;
+    }
+    private void HandleParameterChanged() { form.Value = string.Empty; }
+    private Task CloseFormAsync() { isFormOpen = false; saveError = string.Empty; return Task.CompletedTask; }
+    private async Task SaveAttributeAsync()
+    {
+        try { await EmployeeBenefitService.SaveAttributeAsync(form.ToEntity(SelectedParameter), cancellationToken); await CloseFormAsync(); await LoadAsync(); toastMessage = "Saved"; isToastVisible = true; }
+        catch (InvalidOperationException exception) { saveError = exception.Message; }
+    }
+    private Task DismissToastAsync() { isToastVisible = false; return Task.CompletedTask; }
+    private static string EmployeeKey(Employee employee) => employee.EmployeeId ?? employee.EmployeeCode;
+    private static void AddCell(RenderTreeBuilder builder, ref int sequence, string? value) { builder.OpenElement(sequence++, "td"); builder.AddContent(sequence++, string.IsNullOrWhiteSpace(value) ? "—" : value); builder.CloseElement(); }
+
+    private sealed class AttributeFormModel
+    {
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Employee is required.")] public string? EmployeeId { get; set; }
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Start Date is required.")] public string? StartDate { get; set; }
+        public string? EndDate { get; set; }
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Parameter is required.")] public string? ParameterCode { get; set; }
+        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Attribute value is required.")] public string? Value { get; set; }
+        public string? Note { get; set; }
+        public RecordStatus Status { get; set; } = RecordStatus.Active;
+        public EmployeeBenefitAttribute ToEntity(ParameterDefinition? parameter) => new()
+        {
+            EmployeeId = EmployeeId?.Trim() ?? string.Empty, ParameterCode = ParameterCode?.Trim() ?? string.Empty, ParameterName = parameter?.Name ?? string.Empty,
+            DataType = parameter?.DataType ?? ParameterDataType.Text, Value = Value?.Trim() ?? string.Empty, Note = Note?.Trim(),
+            StartDate = DateOnly.TryParseExact(StartDate, "yyyy-MM-dd", out var start) ? start : null,
+            EndDate = DateOnly.TryParseExact(EndDate, "yyyy-MM-dd", out var end) ? end : null, Status = Status
+        };
+    }
+}

@@ -1,0 +1,168 @@
+@using System.ComponentModel.DataAnnotations
+@using EmployeeBenefitEntity = CbBenefitRuleEngineBlazor.Domain.Entities.EmployeeBenefit
+@using CbBenefitRuleEngineBlazor.Domain.Entities
+@using CbBenefitRuleEngineBlazor.Domain.Enums
+
+<EditForm Model="@form" OnValidSubmit="HandleValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <div class="form-error" role="alert">@ErrorMessage</div>
+    }
+    <div class="form-grid">
+        <div class="form-field full-width">
+            <label for="employee-benefit-employee">Employee <span class="required">*</span></label>
+            <select id="employee-benefit-employee" @bind="form.EmployeeId">
+                <option value="">Select Employee</option>
+                @foreach (var employee in AvailableEmployees)
+                {
+                    <option value="@EmployeeKey(employee)">@employee.FullName · @EmployeeKey(employee)</option>
+                }
+            </select>
+            <ValidationMessage For="@(() => form.EmployeeId)" />
+        </div>
+        <div class="form-field">
+            <label for="employee-benefit-start-date">Effective Start Date <span class="required">*</span></label>
+            <InputText id="employee-benefit-start-date" type="date" @bind-Value="form.EffectiveStartDate" />
+            <ValidationMessage For="@(() => form.EffectiveStartDate)" />
+        </div>
+        <div class="form-field">
+            <label for="employee-benefit-end-date">Effective End Date</label>
+            <InputText id="employee-benefit-end-date" type="date" @bind-Value="form.EffectiveEndDate" />
+        </div>
+        <div class="form-field">
+            <label for="employee-benefit-type">Type <span class="required">*</span></label>
+            <select id="employee-benefit-type" @bind="form.Type" @bind:after="HandleTypeChanged">
+                <option value="">Select Type</option>
+                <option value="Benefit">Benefit</option>
+                <option value="Compensation">Compensation</option>
+            </select>
+            <ValidationMessage For="@(() => form.Type)" />
+        </div>
+        <div class="form-field">
+            <label for="employee-benefit-element">Element <span class="required">*</span></label>
+            <select id="employee-benefit-element" @bind="form.Element" disabled="@string.IsNullOrWhiteSpace(form.Type)">
+                <option value="">Select Element</option>
+                @foreach (var element in AvailableElements)
+                {
+                    <option value="@element.Name">@element.Name</option>
+                }
+            </select>
+            <ValidationMessage For="@(() => form.Element)" />
+        </div>
+        <div class="form-field full-width">
+            <label for="employee-benefit-amount">Amount <span class="required">*</span></label>
+            <div class="amount-field">
+                <InputText id="employee-benefit-amount" type="number" @bind-Value="form.Amount" />
+                <select id="employee-benefit-currency" @bind="form.Currency">
+                    <option value="VND">VND</option><option value="USD">USD</option><option value="JPY">JPY</option>
+                </select>
+            </div>
+            <ValidationMessage For="@(() => form.Amount)" />
+        </div>
+        <div class="form-field full-width">
+            <label>Have Decision</label>
+            <div class="radio-options">
+                <label class="radio-option"><input type="radio" name="employee-benefit-have-decision" value="true" checked="@form.HaveDecision" @onchange="() => form.HaveDecision = true" />Yes</label>
+                <label class="radio-option"><input type="radio" name="employee-benefit-have-decision" value="false" checked="@(!form.HaveDecision)" @onchange="() => form.HaveDecision = false" />No</label>
+            </div>
+        </div>
+        <div class="form-field full-width">
+            <label for="employee-benefit-note">Note</label>
+            <InputTextArea id="employee-benefit-note" maxlength="1000" @bind-Value="form.Note" />
+            <div class="field-hint">@(form.Note?.Length ?? 0)/1000</div>
+        </div>
+    </div>
+    <div class="overview-box">
+        <strong>Overview · Employee Detail</strong>
+        <div class="overview-grid"><span>Company: @SelectedEmployee?.Company</span><span>Department: @SelectedEmployee?.Department</span><span>Position: @SelectedEmployee?.Position</span><span>Status: @SelectedEmployee?.EmploymentStatus</span></div>
+    </div>
+    <div class="form-actions">
+        <button class="btn btn-secondary" type="button" @onclick="CancelAsync">Cancel</button>
+        <button class="btn btn-primary" type="submit">Save</button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter] public EmployeeBenefitEntity? Model { get; set; }
+    [Parameter] public IReadOnlyList<Employee> Employees { get; set; } = Array.Empty<Employee>();
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public EventCallback<EmployeeBenefitEntity> OnSave { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private static readonly IReadOnlyList<Employee> FallbackEmployees =
+    [
+        new Employee { EmployeeCode = "FE-2204", EmployeeId = "FE-2204", FullName = "Nguyễn Thị Hương", Company = "FPT", Department = "Kỹ thuật phần mềm" },
+        new Employee { EmployeeCode = "FE-1987", EmployeeId = "FE-1987", FullName = "Trần Văn An", Company = "FPT IS", Department = "Kinh doanh B2B" }
+    ];
+    private static readonly IReadOnlyList<(string Code, string Name)> BenefitElements =
+    [ ("B-VOUCHER", "Voucher quà tặng"), ("B-FPTCARE", "FPTcare – Bảo hiểm sức khỏe"), ("B-UNIFORM", "Đồng phục công ty"), ("B-PHONE", "Phụ cấp điện thoại") ];
+    private static readonly IReadOnlyList<(string Code, string Name)> CompensationElements =
+    [ ("BASE001", "Lương cơ bản"), ("KPI001", "Thưởng KPI"), ("PHONE001", "Phụ cấp điện thoại") ];
+    private EmployeeBenefitFormModel form = default!;
+
+    private IReadOnlyList<Employee> AvailableEmployees => Employees.Count > 0 ? Employees : FallbackEmployees;
+    private IEnumerable<(string Code, string Name)> AvailableElements => form.Type switch
+    {
+        "Compensation" => CompensationElements,
+        "Benefit" => BenefitElements,
+        _ => Array.Empty<(string Code, string Name)>()
+    };
+    private Employee? SelectedEmployee => AvailableEmployees.FirstOrDefault(item => EmployeeKey(item) == form.EmployeeId);
+
+    protected override void OnInitialized() => form = EmployeeBenefitFormModel.From(Model);
+
+    private void HandleTypeChanged()
+    {
+        if (!AvailableElements.Any(item => item.Name == form.Element))
+        {
+            form.Element = string.Empty;
+            form.ElementCode = string.Empty;
+        }
+    }
+
+    private Task HandleValidSubmit() => OnSave.InvokeAsync(form.ToEntity());
+    private Task CancelAsync() => OnCancel.InvokeAsync();
+
+    private static string EmployeeKey(Employee employee) => employee.EmployeeId ?? employee.EmployeeCode;
+
+    private sealed class EmployeeBenefitFormModel
+    {
+        public Guid Id { get; init; }
+        [Required(ErrorMessage = "Employee is required.")] public string? EmployeeId { get; set; }
+        [Required(ErrorMessage = "Effective Start Date is required.")] public string? EffectiveStartDate { get; set; }
+        public string? EffectiveEndDate { get; set; }
+        [Required(ErrorMessage = "Type is required.")] public string? Type { get; set; }
+        [Required(ErrorMessage = "Element is required.")] public string? Element { get; set; }
+        public string ElementCode { get; set; } = string.Empty;
+        [Required(ErrorMessage = "Amount is required.")] public string? Amount { get; set; }
+        public string Currency { get; set; } = "VND";
+        public bool HaveDecision { get; set; }
+        public string? Note { get; set; }
+        public RecordStatus Status { get; set; } = RecordStatus.Active;
+
+        public static EmployeeBenefitFormModel From(EmployeeBenefitEntity? model) => new()
+        {
+            Id = model?.Id ?? Guid.Empty, EmployeeId = model?.EmployeeId, EffectiveStartDate = model?.EffectiveStartDate?.ToString("yyyy-MM-dd"),
+            EffectiveEndDate = model?.EffectiveEndDate?.ToString("yyyy-MM-dd"), Type = model?.Type, Element = model?.Element,
+            ElementCode = model?.ElementCode ?? string.Empty, Amount = model?.Amount.ToString("0.##"), Currency = model?.Currency ?? "VND",
+            HaveDecision = model?.HaveDecision ?? false, Note = model?.Note, Status = model?.Status ?? RecordStatus.Active
+        };
+
+        public EmployeeBenefitEntity ToEntity()
+        {
+            var element = Type == "Compensation" ? CompensationElements : BenefitElements;
+            return new EmployeeBenefitEntity
+            {
+                Id = Id, EmployeeId = EmployeeId?.Trim() ?? string.Empty, Type = Type?.Trim() ?? "Benefit", Element = Element?.Trim() ?? string.Empty,
+                ElementCode = element.FirstOrDefault(item => item.Name == Element).Code,
+                Amount = decimal.TryParse(Amount, out var amount) ? amount : 0,
+                Currency = Currency, HaveDecision = HaveDecision, Note = Note?.Trim(),
+                EffectiveStartDate = DateOnly.TryParseExact(EffectiveStartDate, "yyyy-MM-dd", out var start) ? start : null,
+                EffectiveEndDate = DateOnly.TryParseExact(EffectiveEndDate, "yyyy-MM-dd", out var end) ? end : null,
+                Status = Status
+            };
+        }
+    }
+}

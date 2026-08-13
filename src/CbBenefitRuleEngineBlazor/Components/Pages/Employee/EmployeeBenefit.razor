@@ -1,0 +1,160 @@
+@page "/employee-benefit"
+@using CbBenefitRuleEngineBlazor.Application.Abstractions
+@using CbBenefitRuleEngineBlazor.Application.Contracts
+@using EmployeeBenefitEntity = CbBenefitRuleEngineBlazor.Domain.Entities.EmployeeBenefit
+@using CbBenefitRuleEngineBlazor.Domain.Enums
+@using Microsoft.AspNetCore.Components.Rendering
+@inject IEmployeeBenefitService EmployeeBenefitService
+
+<PageTitle>Employee Benefit</PageTitle>
+
+<section class="catalog-page employee-benefit-page" aria-labelledby="employee-benefit-page-title">
+    <header class="page-header">
+        <div>
+            <p class="page-kicker">Employee Benefit</p>
+            <h1 id="employee-benefit-page-title">Employee Benefit</h1>
+        </div>
+        <a class="btn btn-primary" href="/employee-benefit/compensation">Employee Benefit &amp; Compensation</a>
+    </header>
+
+    <section class="search-card" aria-labelledby="employee-benefit-search-title">
+        <div class="search-card-head"><h2 id="employee-benefit-search-title">Search</h2></div>
+        <div class="search-grid">
+            <div class="form-field"><label for="employee-id-search">Employee ID</label><input id="employee-id-search" name="employee-id" @bind="employeeId" placeholder="Enter Employee ID" /></div>
+            <div class="form-field"><label for="employee-name-search">Full Name</label><input id="employee-name-search" name="full-name" @bind="fullName" placeholder="Enter Name" /></div>
+            <div class="form-field"><label for="employee-email-search">Email</label><input id="employee-email-search" name="email" @bind="email" placeholder="Enter Email" /></div>
+            <div class="form-field"><label for="employee-phone-search">Phone Number</label><input id="employee-phone-search" name="phone" @bind="phone" placeholder="Enter Phone Number" /></div>
+            <div class="form-field"><label for="employee-national-id-search">National ID</label><input id="employee-national-id-search" name="national-id" @bind="nationalId" placeholder="Enter National ID" /></div>
+            <div class="form-field"><label for="employee-dob-search">Date of Birth</label><InputText id="employee-dob-search" name="date-of-birth" type="date" @bind-Value="dateOfBirth" /></div>
+        </div>
+        <div class="form-actions search-actions">
+            <button class="btn btn-secondary" type="button" @onclick="ClearSearchAsync">Clear all</button>
+            <button class="btn btn-primary" type="button" @onclick="ApplySearchAsync">Apply</button>
+        </div>
+    </section>
+
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <ErrorState Message="@errorMessage" Retry="LoadAsync" />
+    }
+    else
+    {
+        <div class="results-header"><h2>Matching Results</h2><span class="field-hint">@totalItems employee(s)</span></div>
+        <DataTable Items="@items" IsLoading="@isLoading" RowTemplate="@RowTemplate" HeaderTemplate="@HeaderTemplate" />
+        @if (!isLoading && items.Count > 0)
+        {
+            <Pagination Page="@currentPage" PageSize="@pageSize" TotalItems="@totalItems" PageChanged="HandlePageChanged" />
+        }
+    }
+</section>
+
+@code {
+    private readonly CancellationToken cancellationToken = CancellationToken.None;
+    private IReadOnlyList<EmployeeBenefitEntity> items = Array.Empty<EmployeeBenefitEntity>();
+    private string employeeId = string.Empty;
+    private string fullName = string.Empty;
+    private string email = string.Empty;
+    private string phone = string.Empty;
+    private string nationalId = string.Empty;
+    private string dateOfBirth = string.Empty;
+    private string errorMessage = string.Empty;
+    private int currentPage = 1;
+    private const int pageSize = 25;
+    private int totalItems;
+    private bool isLoading = true;
+
+    private RenderFragment HeaderTemplate => builder =>
+    {
+        var sequence = 0;
+        builder.OpenElement(sequence++, "tr");
+        foreach (var heading in new[] { "Employee ID", "Full Name", "Date of Birth", "Company", "Department", "Position", "Cash", "Non-Cash", "Status" })
+        {
+            builder.OpenElement(sequence++, "th");
+            builder.AddContent(sequence++, heading);
+            builder.CloseElement();
+        }
+        builder.CloseElement();
+    };
+
+    private RenderFragment<EmployeeBenefitEntity> RowTemplate => item => builder =>
+    {
+        var sequence = 0;
+        builder.OpenElement(sequence++, "tr");
+        builder.OpenElement(sequence++, "td");
+        builder.OpenElement(sequence++, "a");
+        builder.AddAttribute(sequence++, "href", $"/employee-benefit/{item.Id}");
+        builder.AddContent(sequence++, item.EmployeeId);
+        builder.CloseElement();
+        builder.CloseElement();
+        AddCell(builder, ref sequence, item.EmployeeName);
+        AddCell(builder, ref sequence, item.DateOfBirth?.ToString("dd/MM/yyyy"));
+        AddCell(builder, ref sequence, item.Company);
+        AddCell(builder, ref sequence, item.Department);
+        AddCell(builder, ref sequence, item.Position);
+        AddCell(builder, ref sequence, FormatSummary(item.Note, "Cash"));
+        AddCell(builder, ref sequence, FormatSummary(item.Note, "NonCash"));
+        builder.OpenElement(sequence++, "td");
+        builder.AddMarkupContent(sequence++, item.Status == RecordStatus.Active
+            ? "<span class=\"status-badge success\">Active</span>"
+            : "<span class=\"status-badge neutral\">Inactive</span>");
+        builder.CloseElement();
+        builder.CloseElement();
+    };
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        isLoading = true;
+        errorMessage = string.Empty;
+        try
+        {
+            var date = DateOnly.TryParseExact(dateOfBirth, "yyyy-MM-dd", out var parsedDate) ? parsedDate : (DateOnly?)null;
+            var result = await EmployeeBenefitService.SearchAsync(new EmployeeBenefitSearchQuery(
+                employeeId, fullName, email, phone, nationalId, date, currentPage, pageSize), cancellationToken);
+            items = result.Items;
+            totalItems = result.TotalCount;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            errorMessage = exception.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task ApplySearchAsync()
+    {
+        currentPage = 1;
+        await LoadAsync();
+    }
+
+    private async Task ClearSearchAsync()
+    {
+        employeeId = fullName = email = phone = nationalId = dateOfBirth = string.Empty;
+        await ApplySearchAsync();
+    }
+
+    private async Task HandlePageChanged(int page)
+    {
+        currentPage = page;
+        await LoadAsync();
+    }
+
+    private static string FormatSummary(string? note, string key)
+    {
+        var value = note?.Split('|', StringSplitOptions.RemoveEmptyEntries)
+            .FirstOrDefault(part => part.StartsWith(key + ":", StringComparison.OrdinalIgnoreCase))?
+            .Split(':', 2).LastOrDefault();
+        return decimal.TryParse(value, out var amount) ? amount.ToString("N0") : "—";
+    }
+
+    private static void AddCell(RenderTreeBuilder builder, ref int sequence, string? value)
+    {
+        builder.OpenElement(sequence++, "td");
+        builder.AddContent(sequence++, string.IsNullOrWhiteSpace(value) ? "—" : value);
+        builder.CloseElement();
+    }
+}
