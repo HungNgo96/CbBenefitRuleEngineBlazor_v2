@@ -496,6 +496,116 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     color: #55606b;
 }
 
+/* Benefit Rule editor */
+.rule-detail-toolbar {
+    align-items: flex-start;
+}
+.page-header-left, .rule-toolbar-actions, .rule-editor-header, .rule-section-header, .rule-section-actions, .rule-editor-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.rule-toolbar-actions {
+    justify-content: flex-end;
+}
+.rule-editor, .rule-section, .rule-preview {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-lg);
+    margin-bottom: 16px;
+    padding: 18px;
+}
+.rule-editor-header, .rule-section-header {
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+.rule-editor-header h2, .rule-section-header h3 {
+    margin: 0;
+}
+.rule-section-header p, .placeholder-note, .rule-section-header + p {
+    color: var(--color-text-muted);
+    font-size: 13px;
+    margin: 4px 0 0;
+}
+.rule-section-header h3 {
+    font-size: 16px;
+}
+.rule-condition-table, .result-attribute-table {
+    margin-bottom: 12px;
+    width: 100%;
+}
+.rule-condition-table th, .rule-condition-table td, .result-attribute-table th, .result-attribute-table td {
+    border-bottom: 1px solid var(--color-border-soft);
+    padding: 9px;
+    text-align: left;
+    vertical-align: middle;
+}
+.rule-condition-table select, .rule-condition-table input, .result-attribute-table select, .result-attribute-table input {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    min-height: 36px;
+    padding: 7px 9px;
+    width: 100%;
+}
+.condition-logic {
+    display: flex;
+    gap: 4px;
+}
+.btn-sm {
+    font-size: 12px;
+    min-height: 30px;
+    padding: 5px 9px;
+}
+.condition-logic .selected {
+    background: var(--color-primary-soft);
+    border-color: var(--color-primary);
+    color: var(--color-primary-dark);
+}
+.rule-section-actions {
+    justify-content: space-between;
+}
+.exclusion-section .condition-builder {
+    border: 0;
+    margin: 0;
+    padding: 0;
+}
+.switch-label {
+    align-items: center;
+    display: inline-flex;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+}
+.condition-disabled {
+    opacity: .72;
+}
+.rule-preview {
+    background: #f6f9ff;
+    border-color: #dbe8fb;
+}
+.preview-copy {
+    color: var(--color-text);
+    line-height: 1.65;
+    margin: 0;
+}
+.alert {
+    border-radius: var(--radius-md);
+    margin-bottom: 16px;
+    padding: 10px 14px;
+}
+.alert-danger {
+    background: #fff0ef;
+    color: var(--color-danger);
+}
+.alert-success {
+    background: var(--color-success-soft);
+    color: var(--color-success);
+}
+.rule-editor-actions {
+    justify-content: flex-end;
+}
+
 /* States */
 .loading-state, .empty-state, .error-state {
     align-items: center;

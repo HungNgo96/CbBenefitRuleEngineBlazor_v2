@@ -13,6 +13,7 @@ builder.Services.AddSingleton<InMemoryAppStore>();
 builder.Services.AddScoped<ICatalogService, MockCatalogService>();
 builder.Services.AddScoped<IEmployeeService, MockEmployeeService>();
 builder.Services.AddScoped<IEmployeeBenefitService, MockEmployeeBenefitService>();
+builder.Services.AddScoped<IBenefitRuleService, MockBenefitRuleService>();
 
 var app = builder.Build();
 

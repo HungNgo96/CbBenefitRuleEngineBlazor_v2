@@ -1,0 +1,264 @@
+@using CbBenefitRuleEngineBlazor.Application.Abstractions
+@using CbBenefitRuleEngineBlazor.Application.Contracts
+@using CbBenefitRuleEngineBlazor.Domain.Entities
+@using CbBenefitRuleEngineBlazor.Domain.Enums
+@inject ICatalogService CatalogService
+
+<section class="rule-editor" aria-labelledby="rule-editor-title">
+    <header class="rule-editor-header">
+        <div>
+            <p class="page-kicker">Benefit Rule</p>
+            <h2 id="rule-editor-title">@(draft.RuleName is null ? "New rule" : draft.RuleName)</h2>
+        </div>
+        <span class="status-badge @(draft.Status == RuleStatus.Active ? "success" : "neutral")">@draft.Status</span>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger" role="alert">@errorMessage</div>
+    }
+
+    <section class="rule-section general-information" aria-labelledby="general-information-title">
+        <header class="rule-section-header"><h3 id="general-information-title">Thông tin chung</h3></header>
+        <div class="form-grid">
+            <div class="form-field">
+                <label for="rule-name">Tên Rule <span class="required">*</span></label>
+                <input id="rule-name" name="rule-name" value="@draft.RuleName" @oninput="HandleRuleNameChanged" />
+            </div>
+            <div class="form-field">
+                <label for="rule-code">Mã Rule</label>
+                <input id="rule-code" name="rule-code" value="@draft.RuleCode" readonly />
+            </div>
+            <div class="form-field">
+                <label for="rule-benefit">Benefit áp dụng <span class="required">*</span></label>
+                <select id="rule-benefit" name="rule-benefit" value="@draft.BenefitCode" @onchange="HandleBenefitChanged">
+                    <option value="">Select benefit</option>
+                    @foreach (var benefit in benefitOptions)
+                    {
+                        <option value="@benefit.Code">@benefit.Code - @benefit.Name (@GetBenefitTypeLabel(benefit.BenefitType))</option>
+                    }
+                </select>
+            </div>
+            <div class="form-field">
+                <label for="rule-effective-date">Ngày hiệu lực <span class="required">*</span></label>
+                <input id="rule-effective-date" name="rule-effective-date" type="date" value="@draft.EffectiveFrom?.ToString("yyyy-MM-dd")" @oninput="HandleEffectiveDateChanged" />
+            </div>
+            <div class="form-field">
+                <label for="rule-category">Danh mục quy tắc</label>
+                <select id="rule-category" name="rule-category" value="@draft.RuleCategory" @onchange="HandleCategoryChanged">
+                    <option>Benefit</option>
+                    <option>Compensation</option>
+                </select>
+            </div>
+            <div class="form-field">
+                <label for="rule-frequency">Tần suất hưởng</label>
+                <select id="rule-frequency" name="rule-frequency" value="@draft.Frequency" @onchange="HandleFrequencyChanged">
+                    <option value="">Select frequency</option>
+                    <option>Monthly</option><option>Quarterly</option><option>Yearly</option><option>One time</option>
+                </select>
+            </div>
+            @foreach (var field in scopeFields)
+            {
+                <div class="form-field">
+                    <label for="rule-@field.Key">@field.Label</label>
+                    <input id="rule-@field.Key" name="rule-@field.Key" value="@GetScopeValue(field.Key)" @oninput="args => SetScopeValue(field.Key, args.Value?.ToString())" />
+                </div>
+            }
+            <div class="form-field">
+                <label for="rule-owner">Người phụ trách</label>
+                <input id="rule-owner" name="rule-owner" value="@draft.Owner" @oninput="HandleOwnerChanged" />
+            </div>
+        </div>
+    </section>
+
+    <ConditionBuilder Group="@draft.IfGroup" Title="Điều kiện áp dụng (IF)" />
+
+    <section class="rule-section exclusion-section" aria-labelledby="exclusion-title">
+        <header class="rule-section-header">
+            <h3 id="exclusion-title">Trường hợp loại trừ (Exclusion)</h3>
+            <label class="switch-label"><input class="exclusion-toggle" type="checkbox" @bind="draft.ExclusionEnabled" /> Bật loại trừ</label>
+        </header>
+        <ConditionBuilder Group="@draft.ExclusionGroup" Title="Điều kiện loại trừ" Enabled="@draft.ExclusionEnabled" />
+        @if (!draft.ExclusionEnabled)
+        {
+            <p class="placeholder-note">Exclusion is disabled; its rows are not validated on activation.</p>
+        }
+    </section>
+
+    <ResultAttributeEditor Attributes="@draft.ResultAttributes" />
+
+    <section class="payment-information rule-section" aria-labelledby="payment-information-title">
+        <header class="rule-section-header"><h3 id="payment-information-title">Payment Information</h3></header>
+        <p><strong>Payment trigger:</strong> @(draft.BenefitType == BenefitType.Cash ? "Payroll run (placeholder)" : "Not applicable (placeholder)")</p>
+        <p class="placeholder-note">Cash payment setup is a placeholder for the payment configuration task.</p>
+    </section>
+
+    <RulePreview Rule="@draft" />
+
+    <footer class="rule-editor-actions">
+        <button class="btn btn-secondary" type="button" @onclick="CancelAsync">Cancel</button>
+        <button class="btn btn-primary save-draft" type="button" @onclick="SaveAsync">Save Draft</button>
+    </footer>
+</section>
+
+@code {
+    [Parameter]
+    public BenefitRule? Rule { get; set; }
+
+    [Parameter]
+    public BenefitRule? Model { get; set; }
+
+    [Parameter]
+    public EventCallback<BenefitRule> Saved { get; set; }
+
+    [Parameter]
+    public EventCallback Cancelled { get; set; }
+
+    private BenefitRule draft = NewLocalRule();
+    private IReadOnlyList<BenefitCatalog> benefitOptions = Array.Empty<BenefitCatalog>();
+    private Guid? loadedId;
+    private string errorMessage = string.Empty;
+    private readonly (string Key, string Label)[] scopeFields =
+    [
+        ("company", "Company"), ("legal-entity", "Legal Entity"), ("business-unit", "Business Unit"),
+        ("division", "Division"), ("department", "Department"), ("pay-group", "Pay Group")
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadBenefitsAsync();
+        LoadDraftIfNeeded();
+    }
+
+    protected override void OnParametersSet() => LoadDraftIfNeeded();
+
+    private async Task LoadBenefitsAsync()
+    {
+        try
+        {
+            benefitOptions = (await CatalogService.SearchBenefitsAsync(new PageQuery(1, 100), CancellationToken.None)).Items;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            errorMessage = exception.Message;
+        }
+    }
+
+    private void LoadDraftIfNeeded()
+    {
+        var source = Rule ?? Model;
+        if (source is not null && loadedId != source.Id)
+        {
+            draft = Clone(source);
+            loadedId = source.Id;
+        }
+        else if (source is null && loadedId is not null)
+        {
+            draft = NewLocalRule();
+            loadedId = null;
+        }
+    }
+
+    private void HandleRuleNameChanged(ChangeEventArgs args) => draft.RuleName = args.Value?.ToString() ?? string.Empty;
+
+    private void HandleCategoryChanged(ChangeEventArgs args) => draft.RuleCategory = args.Value?.ToString() ?? "Benefit";
+
+    private void HandleFrequencyChanged(ChangeEventArgs args) => draft.Frequency = args.Value?.ToString();
+
+    private void HandleOwnerChanged(ChangeEventArgs args) => draft.Owner = args.Value?.ToString();
+
+    private void HandleBenefitChanged(ChangeEventArgs args)
+    {
+        var code = args.Value?.ToString() ?? string.Empty;
+        var benefit = benefitOptions.FirstOrDefault(item => item.Code == code);
+        draft.BenefitId = benefit?.Id;
+        draft.BenefitCode = benefit?.Code ?? code;
+        draft.BenefitName = benefit?.Name ?? string.Empty;
+        draft.BenefitType = benefit?.BenefitType ?? BenefitType.Cash;
+        if (string.IsNullOrWhiteSpace(draft.Frequency))
+            draft.Frequency = benefit?.Frequency;
+    }
+
+    private void HandleEffectiveDateChanged(ChangeEventArgs args)
+    {
+        draft.EffectiveFrom = DateOnly.TryParse(args.Value?.ToString(), out var date) ? date : null;
+    }
+
+    private string? GetScopeValue(string key) => key switch
+    {
+        "company" => draft.Company,
+        "legal-entity" => draft.LegalEntity,
+        "business-unit" => draft.BusinessUnit,
+        "division" => draft.Division,
+        "department" => draft.Department,
+        "pay-group" => draft.PayGroup,
+        _ => null
+    };
+
+    private void SetScopeValue(string key, string? value)
+    {
+        switch (key)
+        {
+            case "company": draft.Company = value; break;
+            case "legal-entity": draft.LegalEntity = value; break;
+            case "business-unit": draft.BusinessUnit = value; break;
+            case "division": draft.Division = value; break;
+            case "department": draft.Department = value; break;
+            case "pay-group": draft.PayGroup = value; break;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        errorMessage = string.Empty;
+        await Saved.InvokeAsync(Clone(draft));
+    }
+
+    private Task CancelAsync() => Cancelled.InvokeAsync();
+
+    private static BenefitRule NewLocalRule() => new()
+    {
+        RuleCode = "BR-NEW",
+        RuleName = string.Empty,
+        IfGroup = new RuleConditionGroup { Title = "Điều kiện áp dụng (IF)", Conditions = [new RuleCondition()] },
+        ExclusionGroup = new RuleConditionGroup { Title = "Trường hợp loại trừ (Exclusion)" },
+        ResultAttributes = [new RuleResultAttribute()]
+    };
+
+    private static BenefitRule Clone(BenefitRule source) => new()
+    {
+        Id = source.Id, RuleCode = source.RuleCode, RuleName = source.RuleName, RuleCategory = source.RuleCategory,
+        BenefitId = source.BenefitId, BenefitCode = source.BenefitCode, BenefitName = source.BenefitName,
+        BenefitType = source.BenefitType, Frequency = source.Frequency, EffectiveFrom = source.EffectiveFrom,
+        Company = source.Company, LegalEntity = source.LegalEntity, BusinessUnit = source.BusinessUnit,
+        Division = source.Division, Department = source.Department, PayGroup = source.PayGroup, Owner = source.Owner,
+        Status = source.Status, UpdatedAt = source.UpdatedAt, UpdatedBy = source.UpdatedBy,
+        IfGroup = Clone(source.IfGroup), ExclusionEnabled = source.ExclusionEnabled, ExclusionGroup = Clone(source.ExclusionGroup),
+        ResultAttributes = source.ResultAttributes.Select(Clone).ToList(), PaymentTrigger = source.PaymentTrigger
+    };
+
+    private static RuleConditionGroup Clone(RuleConditionGroup source) => new()
+    {
+        Id = source.Id, Title = source.Title, LogicalOperator = source.LogicalOperator,
+        NestedGroupsSupported = source.NestedGroupsSupported, Conditions = source.Conditions.Select(Clone).ToList()
+    };
+
+    private static RuleCondition Clone(RuleCondition source) => new()
+    {
+        Id = source.Id, CriterionCode = source.CriterionCode, CriterionName = source.CriterionName,
+        Source = source.Source, Operator = source.Operator, Value = source.Value
+    };
+
+    private static RuleResultAttribute Clone(RuleResultAttribute source) => new()
+    {
+        Id = source.Id, Attribute = source.Attribute, DeterminationMethod = source.DeterminationMethod,
+        Value = source.Value, Unit = source.Unit
+    };
+
+    private static string GetBenefitTypeLabel(BenefitType type) => type switch
+    {
+        BenefitType.NonCashTaxable => "Non-cash taxable",
+        BenefitType.NonCashNonTaxable => "Non-cash non-taxable",
+        _ => "Cash"
+    };
+}

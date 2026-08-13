@@ -1,0 +1,22 @@
+@using CbBenefitRuleEngineBlazor.Application.Contracts
+@using CbBenefitRuleEngineBlazor.Domain.Entities
+
+<section class="rule-preview" aria-labelledby="rule-preview-title">
+    <header class="rule-section-header">
+        <div>
+            <h3 id="rule-preview-title">AI preview</h3>
+            <p>Deterministic mock formatter; no external AI call is made.</p>
+        </div>
+        <span class="status-badge neutral">Preview</span>
+    </header>
+    <p class="preview-copy">@PreviewText</p>
+</section>
+
+@code {
+    [Parameter]
+    public BenefitRule? Rule { get; set; }
+
+    private string PreviewText => Rule is null
+        ? "Chưa có rule để xem trước."
+        : RulePreviewFormatter.Format(Rule);
+}

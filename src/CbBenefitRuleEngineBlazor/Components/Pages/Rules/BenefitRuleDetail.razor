@@ -1,0 +1,223 @@
+@page "/benefit-rule/{Id:guid}"
+@page "/benefit-rule/create"
+@using CbBenefitRuleEngineBlazor.Application.Abstractions
+@using CbBenefitRuleEngineBlazor.Domain.Entities
+@using CbBenefitRuleEngineBlazor.Domain.Enums
+@inject IBenefitRuleService RuleService
+@inject NavigationManager Navigation
+
+<PageTitle>Benefit Rule Detail</PageTitle>
+
+@if (isLoading)
+{
+    <LoadingState />
+}
+else if (workingRule is null)
+{
+    <ErrorState Message="Benefit rule was not found." Retry="LoadAsync" />
+}
+else
+{
+    <section class="rule-detail-page" aria-labelledby="benefit-rule-detail-title">
+        <header class="page-header rule-detail-toolbar">
+            <div>
+                <p class="page-kicker">C&amp;B Configuration / Benefit Rule</p>
+                <div class="page-header-left">
+                    <h1 id="benefit-rule-detail-title">@workingRule.RuleName</h1>
+                    <span class="status-badge @(workingRule.Status == RuleStatus.Active ? "success" : "neutral")">@workingRule.Status</span>
+                </div>
+            </div>
+            <div class="rule-toolbar-actions">
+                <button class="btn btn-outline close-rule" type="button" @onclick="CloseAsync">Đóng</button>
+                <button class="btn btn-primary save-draft" type="button" @onclick="SaveDraftAsync">Lưu nháp</button>
+                <button class="btn btn-outline sync-now" type="button" disabled="@(workingRule.Status == RuleStatus.Draft)" @onclick="SyncNowAsync">Đồng bộ ngay</button>
+                <button class="btn btn-outline dry-run" type="button" @onclick="DryRunAsync">Dry-run</button>
+                <button class="btn btn-danger delete-rule" type="button" @onclick="OpenDelete">Xóa rule</button>
+                <button class="btn btn-success activate-rule" type="button" @onclick="ActivateAsync" disabled="@(workingRule.Status == RuleStatus.Active)">Kích hoạt</button>
+            </div>
+        </header>
+
+        @if (!string.IsNullOrWhiteSpace(message))
+        {
+            <div class="alert @(isError ? "alert-danger" : "alert-success")" role="alert">@message</div>
+        }
+
+        <BenefitRuleEditor Rule="@workingRule" Saved="HandleEditorSavedAsync" Cancelled="CloseAsync" />
+    </section>
+}
+
+@if (isConfirmOpen)
+{
+    <ConfirmDialog Title="Xóa rule" Message="Bạn có chắc muốn xóa rule này không?" ConfirmText="Xóa rule" DecisionMade="HandleDeleteDecisionAsync" />
+}
+
+@code {
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    [Parameter]
+    public BenefitRule? Rule { get; set; }
+
+    private BenefitRule? workingRule;
+    private bool isLoading = true;
+    private bool isConfirmOpen;
+    private bool isError;
+    private string message = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        isLoading = true;
+        message = string.Empty;
+        if (Rule is not null)
+        {
+            workingRule = Clone(Rule);
+        }
+        else if (Id is null)
+        {
+            workingRule = new BenefitRule
+            {
+                RuleCode = "BR-NEW",
+                RuleName = "New Benefit Rule",
+                IfGroup = new RuleConditionGroup { Title = "Điều kiện áp dụng (IF)", Conditions = [new RuleCondition()] },
+                ExclusionGroup = new RuleConditionGroup { Title = "Trường hợp loại trừ (Exclusion)" },
+                ResultAttributes = [new RuleResultAttribute()]
+            };
+        }
+        else
+        {
+            workingRule = await RuleService.GetAsync(Id.Value, CancellationToken.None);
+        }
+
+        isLoading = false;
+    }
+
+    private async Task HandleEditorSavedAsync(BenefitRule rule)
+    {
+        try
+        {
+            workingRule = await RuleService.SaveDraftAsync(rule, CancellationToken.None);
+            ShowMessage("Saved as Draft", false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            ShowMessage(exception.Message, true);
+        }
+    }
+
+    private async Task SaveDraftAsync()
+    {
+        if (workingRule is null)
+            return;
+
+        await HandleEditorSavedAsync(workingRule);
+    }
+
+    private async Task ActivateAsync()
+    {
+        if (workingRule is null)
+            return;
+
+        try
+        {
+            if (workingRule.Id == Guid.Empty)
+            {
+                workingRule = await RuleService.SaveDraftAsync(workingRule, CancellationToken.None);
+            }
+            await RuleService.ActivateAsync(workingRule.Id, CancellationToken.None);
+            workingRule = await RuleService.GetAsync(workingRule.Id, CancellationToken.None);
+            ShowMessage("Rule activated", false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            ShowMessage(exception.Message, true);
+        }
+    }
+
+    private Task SyncNowAsync()
+    {
+        ShowMessage("Sync Now is a placeholder for the schedule integration.", false);
+        return Task.CompletedTask;
+    }
+
+    private async Task DryRunAsync()
+    {
+        if (workingRule is null)
+            return;
+
+        try
+        {
+            if (workingRule.Id == Guid.Empty)
+                workingRule = await RuleService.SaveDraftAsync(workingRule, CancellationToken.None);
+            var result = await RuleService.DryRunAsync(workingRule.Id, "FE-2204", CancellationToken.None);
+            ShowMessage(result.Message, false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            ShowMessage(exception.Message, true);
+        }
+    }
+
+    private void OpenDelete() => isConfirmOpen = true;
+
+    private async Task HandleDeleteDecisionAsync(bool confirmed)
+    {
+        isConfirmOpen = false;
+        if (!confirmed || workingRule is null)
+            return;
+
+        await RuleService.DeleteAsync(workingRule.Id, CancellationToken.None);
+        Navigation.NavigateTo("/benefit-rule");
+    }
+
+    private Task CloseAsync()
+    {
+        Navigation.NavigateTo("/benefit-rule");
+        return Task.CompletedTask;
+    }
+
+    private void ShowMessage(string value, bool error)
+    {
+        message = value;
+        isError = error;
+    }
+
+    private static BenefitRule Clone(BenefitRule source) => new()
+    {
+        Id = source.Id, RuleCode = source.RuleCode, RuleName = source.RuleName, RuleCategory = source.RuleCategory,
+        BenefitId = source.BenefitId, BenefitCode = source.BenefitCode, BenefitName = source.BenefitName,
+        BenefitType = source.BenefitType, Frequency = source.Frequency, EffectiveFrom = source.EffectiveFrom,
+        Company = source.Company, LegalEntity = source.LegalEntity, BusinessUnit = source.BusinessUnit,
+        Division = source.Division, Department = source.Department, PayGroup = source.PayGroup, Owner = source.Owner,
+        Status = source.Status, UpdatedAt = source.UpdatedAt, UpdatedBy = source.UpdatedBy,
+        IfGroup = new RuleConditionGroup
+        {
+            Id = source.IfGroup.Id, Title = source.IfGroup.Title, LogicalOperator = source.IfGroup.LogicalOperator,
+            Conditions = source.IfGroup.Conditions.Select(condition => new RuleCondition
+            {
+                Id = condition.Id, CriterionCode = condition.CriterionCode, CriterionName = condition.CriterionName,
+                Source = condition.Source, Operator = condition.Operator, Value = condition.Value
+            }).ToList()
+        },
+        ExclusionEnabled = source.ExclusionEnabled,
+        ExclusionGroup = new RuleConditionGroup
+        {
+            Id = source.ExclusionGroup.Id, Title = source.ExclusionGroup.Title, LogicalOperator = source.ExclusionGroup.LogicalOperator,
+            Conditions = source.ExclusionGroup.Conditions.Select(condition => new RuleCondition
+            {
+                Id = condition.Id, CriterionCode = condition.CriterionCode, CriterionName = condition.CriterionName,
+                Source = condition.Source, Operator = condition.Operator, Value = condition.Value
+            }).ToList()
+        },
+        ResultAttributes = source.ResultAttributes.Select(attribute => new RuleResultAttribute
+        {
+            Id = attribute.Id, Attribute = attribute.Attribute, DeterminationMethod = attribute.DeterminationMethod,
+            Value = attribute.Value, Unit = attribute.Unit
+        }).ToList(),
+        PaymentTrigger = source.PaymentTrigger
+    };
+}

@@ -12,4 +12,5 @@ public sealed class InMemoryAppStore
     internal List<Employee> Employees { get; } = MockSeedData.CreateEmployees().ToList();
     internal List<EmployeeBenefit> EmployeeBenefits { get; } = MockSeedData.CreateEmployeeBenefits().ToList();
     internal List<EmployeeBenefitAttribute> EmployeeBenefitAttributes { get; } = MockSeedData.CreateEmployeeBenefitAttributes().ToList();
+    internal List<BenefitRule> BenefitRules { get; } = MockSeedData.CreateBenefitRules().ToList();
 }

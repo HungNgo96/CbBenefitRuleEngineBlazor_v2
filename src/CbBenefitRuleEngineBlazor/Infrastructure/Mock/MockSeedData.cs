@@ -5,6 +5,73 @@ namespace CbBenefitRuleEngineBlazor.Infrastructure.Mock;
 
 public static class MockSeedData
 {
+    public static BenefitRule NewDraftRule() => new()
+    {
+        RuleCode = "BR-NEW",
+        RuleName = "Thưởng thâm niên",
+        RuleCategory = "Benefit",
+        BenefitCode = "B13",
+        BenefitName = "Thưởng Tháng 13",
+        BenefitType = BenefitType.Cash,
+        Frequency = "Yearly",
+        EffectiveFrom = new DateOnly(2026, 8, 13),
+        Company = "FPT",
+        Owner = "C&B Team",
+        IfGroup = new RuleConditionGroup
+        {
+            Title = "Điều kiện áp dụng (IF)",
+            LogicalOperator = LogicalOperator.And,
+            Conditions =
+            [
+                new RuleCondition
+                {
+                    CriterionCode = "CTY",
+                    CriterionName = "Công ty",
+                    Operator = ConditionOperator.Equals,
+                    Value = "FPT"
+                }
+            ]
+        },
+        ExclusionEnabled = false,
+        ExclusionGroup = new RuleConditionGroup
+        {
+            Title = "Trường hợp loại trừ (Exclusion)",
+            LogicalOperator = LogicalOperator.Or,
+            Conditions = [new RuleCondition()]
+        },
+        ResultAttributes =
+        [
+            new RuleResultAttribute
+            {
+                Attribute = "Benefit",
+                DeterminationMethod = "Fixed value",
+                Value = "1",
+                Unit = "Lần"
+            }
+        ]
+    };
+
+    public static IReadOnlyList<BenefitRule> CreateBenefitRules()
+    {
+        var draft = NewDraftRule();
+        draft.Id = Guid.NewGuid();
+        draft.RuleCode = "BR-001";
+        draft.Status = RuleStatus.Draft;
+
+        var active = NewDraftRule();
+        active.Id = Guid.NewGuid();
+        active.RuleCode = "BR-002";
+        active.RuleName = "Phụ cấp điện thoại FPT IS";
+        active.BenefitCode = "B-PHONE";
+        active.BenefitName = "Phụ cấp điện thoại";
+        active.Company = "FPT IS";
+        active.Status = RuleStatus.Active;
+        active.ResultAttributes[0].Value = "500000";
+        active.ResultAttributes[0].Unit = "VND";
+
+        return [draft, active];
+    }
+
     public static BenefitCatalog NewCashBenefit(string code, string name) => new()
     {
         Code = code,

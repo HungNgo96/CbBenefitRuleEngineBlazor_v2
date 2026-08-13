@@ -1,0 +1,83 @@
+@using CbBenefitRuleEngineBlazor.Domain.Entities
+
+<section class="rule-section result-attribute-editor" aria-labelledby="result-attributes-title">
+    <header class="rule-section-header">
+        <div>
+            <h3 id="result-attributes-title">Kết quả áp dụng (THEN)</h3>
+            <p>At least one result attribute is required before activation.</p>
+        </div>
+        <button class="btn btn-outline add-result" type="button" @onclick="AddResult">＋ Add result</button>
+    </header>
+
+    <table class="table result-attribute-table">
+        <thead><tr><th>Attribute</th><th>How to determine</th><th>Value</th><th>Unit</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var result in Attributes!)
+            {
+                <tr class="result-row" @key="result.Id">
+                    <td><input class="result-attribute" value="@result.Attribute" @oninput="args => SetAttribute(result, args)" placeholder="Attribute" /></td>
+                    <td>
+                        <select class="result-method" value="@result.DeterminationMethod" @onchange="args => SetMethod(result, args)">
+                            <option>Fixed value</option>
+                            <option>Formula</option>
+                            <option>From parameter</option>
+                        </select>
+                    </td>
+                    <td><input class="result-value" value="@result.Value" @oninput="args => SetValue(result, args)" placeholder="Value" /></td>
+                    <td><input class="result-unit" value="@result.Unit" @oninput="args => SetUnit(result, args)" placeholder="Unit" /></td>
+                    <td><button class="btn btn-sm btn-outline remove-result" type="button" @onclick="() => RemoveResult(result)">Remove</button></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <p class="validation-message result-required">@errorMessage</p>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public IList<RuleResultAttribute>? Attributes { get; set; }
+
+    [Parameter]
+    public EventCallback<IList<RuleResultAttribute>> AttributesChanged { get; set; }
+
+    private string errorMessage = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        Attributes ??= new List<RuleResultAttribute>();
+        if (Attributes.Count == 0)
+        {
+            Attributes.Add(new RuleResultAttribute());
+        }
+    }
+
+    private static void SetAttribute(RuleResultAttribute attribute, ChangeEventArgs args) => attribute.Attribute = args.Value?.ToString() ?? string.Empty;
+
+    private static void SetMethod(RuleResultAttribute attribute, ChangeEventArgs args) => attribute.DeterminationMethod = args.Value?.ToString() ?? string.Empty;
+
+    private static void SetValue(RuleResultAttribute attribute, ChangeEventArgs args) => attribute.Value = args.Value?.ToString() ?? string.Empty;
+
+    private static void SetUnit(RuleResultAttribute attribute, ChangeEventArgs args) => attribute.Unit = args.Value?.ToString();
+
+    private void AddResult()
+    {
+        Attributes!.Add(new RuleResultAttribute());
+        errorMessage = string.Empty;
+        _ = AttributesChanged.InvokeAsync(Attributes);
+    }
+
+    private void RemoveResult(RuleResultAttribute attribute)
+    {
+        if (Attributes!.Count == 1)
+        {
+            errorMessage = "At least one result attribute is required.";
+            return;
+        }
+
+        Attributes.Remove(attribute);
+        _ = AttributesChanged.InvokeAsync(Attributes);
+    }
+}

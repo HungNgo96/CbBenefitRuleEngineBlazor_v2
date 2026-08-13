@@ -1,0 +1,121 @@
+@using CbBenefitRuleEngineBlazor.Domain.Entities
+@using CbBenefitRuleEngineBlazor.Domain.Enums
+
+<section class="rule-section condition-builder @(Enabled ? string.Empty : "condition-disabled")" aria-labelledby="condition-title">
+    <header class="rule-section-header">
+        <div>
+            <h3 id="condition-title">@Title</h3>
+            <p>Flat conditions only. Nested groups are reserved for a future release.</p>
+        </div>
+        <select name="logical-operator" value="@Group.LogicalOperator" @onchange="HandleLogicalOperatorChanged" aria-label="Condition logical operator">
+            <option value="@LogicalOperator.And">AND</option>
+            <option value="@LogicalOperator.Or">OR</option>
+        </select>
+    </header>
+
+    <table class="table rule-condition-table">
+        <thead>
+            <tr><th>Combine</th><th>Criterion</th><th>Operator</th><th>Value</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var condition in Group.Conditions)
+            {
+                <tr class="condition-row" @key="condition.Id">
+                    <td>
+                        <div class="condition-logic" aria-label="Condition connector">
+                            <button class="btn btn-sm condition-and @(Group.LogicalOperator == LogicalOperator.And ? "selected" : string.Empty)" type="button" @onclick="() => SetLogicalOperator(LogicalOperator.And)">AND</button>
+                            <button class="btn btn-sm condition-or @(Group.LogicalOperator == LogicalOperator.Or ? "selected" : string.Empty)" type="button" @onclick="() => SetLogicalOperator(LogicalOperator.Or)">OR</button>
+                        </div>
+                    </td>
+                    <td>
+                        <select class="condition-criterion" value="@condition.CriterionCode" @onchange="args => SetCriterion(condition, args.Value?.ToString())" disabled="@(!Enabled)">
+                            <option value="">Select criterion</option>
+                            @foreach (var criterion in criteria)
+                            {
+                                <option value="@criterion.Code">@criterion.Name</option>
+                            }
+                        </select>
+                    </td>
+                    <td>
+                        <select class="condition-operator" value="@condition.Operator" @onchange="args => SetOperator(condition, args.Value?.ToString())" disabled="@(!Enabled)">
+                            <option value="@ConditionOperator.In">IN</option>
+                            <option value="@ConditionOperator.Equals">=</option>
+                        </select>
+                    </td>
+                    <td><input class="condition-value" value="@condition.Value" @oninput="args => condition.Value = args.Value?.ToString() ?? string.Empty" placeholder="Enter value" disabled="@(!Enabled)" /></td>
+                    <td><button class="btn btn-sm btn-outline remove-condition" type="button" title="Remove condition" @onclick="() => RemoveCondition(condition)">Remove</button></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <div class="rule-section-actions">
+        <button class="btn btn-outline add-condition" type="button" @onclick="AddCondition">＋ Thêm điều kiện</button>
+        <button class="btn btn-outline nested-condition-placeholder" type="button" disabled>＋ Nested group (placeholder)</button>
+    </div>
+</section>
+
+@code {
+    [Parameter]
+    public RuleConditionGroup Group { get; set; } = new();
+
+    [Parameter]
+    public bool Enabled { get; set; } = true;
+
+    [Parameter]
+    public string Title { get; set; } = "Điều kiện áp dụng (IF)";
+
+    [Parameter]
+    public EventCallback<RuleConditionGroup> GroupChanged { get; set; }
+
+    private static readonly IReadOnlyList<(string Code, string Name)> criteria =
+    [
+        ("CTY", "Công ty"),
+        ("PHONGBAN", "Phòng ban"),
+        ("CAPBAC", "Cấp bậc"),
+        ("LOAI_NV", "Loại nhân viên"),
+        ("SONAM_TNIEM", "Số năm thâm niên"),
+        ("TUOI_NV", "Tuổi nhân viên")
+    ];
+
+    protected override void OnInitialized()
+    {
+        Group.Title = string.IsNullOrWhiteSpace(Group.Title) ? Title : Group.Title;
+    }
+
+    private void AddCondition()
+    {
+        Group!.Conditions.Add(new RuleCondition());
+        _ = GroupChanged.InvokeAsync(Group);
+    }
+
+    private void RemoveCondition(RuleCondition condition)
+    {
+        Group!.Conditions.Remove(condition);
+        _ = GroupChanged.InvokeAsync(Group);
+    }
+
+    private void SetLogicalOperator(LogicalOperator value)
+    {
+        Group!.LogicalOperator = value;
+        _ = GroupChanged.InvokeAsync(Group);
+    }
+
+    private void HandleLogicalOperatorChanged(ChangeEventArgs args)
+    {
+        SetLogicalOperator(Enum.TryParse<LogicalOperator>(args.Value?.ToString(), out var value) ? value : LogicalOperator.And);
+    }
+
+    private void SetCriterion(RuleCondition condition, string? code)
+    {
+        var selected = criteria.FirstOrDefault(item => item.Code == code);
+        condition.CriterionCode = code ?? string.Empty;
+        condition.CriterionName = selected.Code is null ? string.Empty : selected.Name;
+    }
+
+    private static void SetOperator(RuleCondition condition, string? value)
+    {
+        condition.Operator = Enum.TryParse<ConditionOperator>(value, out var parsed)
+            ? parsed
+            : ConditionOperator.Equals;
+    }
+}

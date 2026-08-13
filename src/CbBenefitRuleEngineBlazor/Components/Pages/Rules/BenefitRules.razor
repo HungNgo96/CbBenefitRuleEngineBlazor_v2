@@ -1,0 +1,121 @@
+@page "/benefit-rule"
+@using CbBenefitRuleEngineBlazor.Application.Abstractions
+@using CbBenefitRuleEngineBlazor.Application.Contracts
+@using CbBenefitRuleEngineBlazor.Domain.Entities
+@using CbBenefitRuleEngineBlazor.Domain.Enums
+@inject IBenefitRuleService RuleService
+@inject NavigationManager Navigation
+
+<PageTitle>Benefit Rule</PageTitle>
+
+<section class="catalog-page benefit-rules-page" aria-labelledby="benefit-rules-title">
+    <header class="page-header">
+        <div>
+            <p class="page-kicker">C&amp;B Configuration</p>
+            <h1 id="benefit-rules-title">Benefit Rule</h1>
+        </div>
+        <button class="btn btn-primary create-benefit-rule" type="button" @onclick="CreateRule">＋ Create</button>
+    </header>
+
+    <div class="toolbar">
+        <div class="toolbar-left">
+            <SearchPanel Label="Search benefit rules" Placeholder="Search rule code, rule name, category..." Value="@search" SearchChanged="HandleSearchChanged" />
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <ErrorState Message="@errorMessage" Retry="LoadAsync" />
+    }
+    else
+    {
+        <table class="table data-table benefit-rule-table">
+            <thead>
+                <tr>
+                    <th>Rule Code</th><th>Rule Name</th><th>Danh mục quy tắc</th><th>Benefit áp dụng</th>
+                    <th>Tần suất</th><th>Ngày hiệu lực</th><th>Trạng thái</th><th>Cập nhật lần cuối</th><th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (isLoading)
+                {
+                    <tr><td colspan="9">Loading...</td></tr>
+                }
+                else if (items.Count == 0)
+                {
+                    <tr><td colspan="9">No benefit rules found.</td></tr>
+                }
+                else
+                {
+                    @foreach (var item in items)
+                    {
+                        <tr class="benefit-rule-row" @key="item.Id">
+                            <td class="code">@item.RuleCode</td>
+                            <td>@item.RuleName</td>
+                            <td>@item.RuleCategory</td>
+                            <td>@item.BenefitName</td>
+                            <td>@(item.Frequency ?? "—")</td>
+                            <td>@(item.EffectiveFrom?.ToString("dd/MM/yyyy") ?? "—")</td>
+                            <td><span class="status-badge @(item.Status == RuleStatus.Active ? "success" : "neutral")">@item.Status</span></td>
+                            <td>@item.UpdatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                            <td><button class="btn btn-sm btn-outline open-rule" type="button" @onclick="() => OpenRule(item.Id)">Open</button></td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+        @if (!isLoading && items.Count > 0)
+        {
+            <Pagination Page="@currentPage" PageSize="@pageSize" TotalItems="@totalItems" PageChanged="HandlePageChanged" />
+        }
+    }
+</section>
+
+@code {
+    private IReadOnlyList<BenefitRuleListItem> items = Array.Empty<BenefitRuleListItem>();
+    private string search = string.Empty;
+    private string errorMessage = string.Empty;
+    private int currentPage = 1;
+    private const int pageSize = 25;
+    private int totalItems;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        isLoading = true;
+        errorMessage = string.Empty;
+        try
+        {
+            var result = await RuleService.SearchAsync(new PageQuery(currentPage, pageSize, search), CancellationToken.None);
+            items = result.Items;
+            totalItems = result.TotalCount;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            errorMessage = exception.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task HandleSearchChanged(string value)
+    {
+        search = value;
+        currentPage = 1;
+        await LoadAsync();
+    }
+
+    private async Task HandlePageChanged(int page)
+    {
+        currentPage = page;
+        await LoadAsync();
+    }
+
+    private void CreateRule() => Navigation.NavigateTo("/benefit-rule/create");
+
+    private void OpenRule(Guid id) => Navigation.NavigateTo($"/benefit-rule/{id}");
+}
