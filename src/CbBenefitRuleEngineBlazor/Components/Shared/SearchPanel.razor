@@ -1,0 +1,39 @@
+﻿<div class="search-panel">
+    <label class="sr-only" for="@inputId">@Label</label>
+    <span class="search-icon" aria-hidden="true">&#128269;</span>
+    <input id="@inputId" class="search-input" type="search" value="@Value" placeholder="@Placeholder" @oninput="HandleInput" />
+    @if (Actions is not null)
+    {
+        <div class="search-actions">@Actions</div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string Label { get; set; } = "Search";
+
+    [Parameter]
+    public string Placeholder { get; set; } = "Search...";
+
+    [Parameter]
+    public string Value { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<string> ValueChanged { get; set; }
+
+    [Parameter]
+    public EventCallback<string> SearchChanged { get; set; }
+
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
+
+    private readonly string inputId = $"search-{Guid.NewGuid():N}";
+
+    private async Task HandleInput(ChangeEventArgs args)
+    {
+        var value = args.Value?.ToString() ?? string.Empty;
+        Value = value;
+        await ValueChanged.InvokeAsync(value);
+        await SearchChanged.InvokeAsync(value);
+    }
+}

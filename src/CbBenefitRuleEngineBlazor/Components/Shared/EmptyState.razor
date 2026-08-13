@@ -1,0 +1,16 @@
+﻿<div class="empty-state" role="status">
+    <strong>@Title</strong>
+    <p>@Message</p>
+    @ChildContent
+</div>
+
+@code {
+    [Parameter]
+    public string Title { get; set; } = "No data";
+
+    [Parameter]
+    public string Message { get; set; } = "There are no records to display.";
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

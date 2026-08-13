@@ -1,5 +1,66 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">CbBenefitRuleEngineBlazor</a>
-    </div>
+﻿<div class="sidebar-app">
+    <span class="sidebar-app-icon" aria-hidden="true">&#10084;</span>
+    <strong>C&amp;B</strong>
 </div>
+
+<nav class="sidebar-menu" aria-label="C&B sections">
+    <div class="nav-group @(configurationExpanded ? "expanded" : string.Empty)">
+        <button class="nav-group-toggle" type="button" @onclick="ToggleConfiguration" aria-expanded="@configurationExpanded">
+            <span class="nav-group-icon" aria-hidden="true">&#9881;</span>
+            <span>C&amp;B Configuration</span>
+            <span class="nav-chevron" aria-hidden="true">⌄</span>
+        </button>
+        @if (configurationExpanded)
+        {
+            <div class="nav-submenu">
+                <NavLink class="nav-link" href="/benefit" Match="NavLinkMatch.All">Benefit</NavLink>
+                <NavLink class="nav-link" href="/compensation" Match="NavLinkMatch.All">Compensation</NavLink>
+                <NavLink class="nav-link" href="/benefit-rule" Match="NavLinkMatch.All">Benefit Rule</NavLink>
+                <NavLink class="nav-link" href="/benefit-assignment-schedule" Match="NavLinkMatch.All">Benefit Assignment Schedule</NavLink>
+            </div>
+        }
+    </div>
+
+    <div class="nav-group @(employeeBenefitExpanded ? "expanded" : string.Empty)">
+        <button class="nav-group-toggle" type="button" @onclick="ToggleEmployeeBenefit" aria-expanded="@employeeBenefitExpanded">
+            <span class="nav-group-icon" aria-hidden="true">&#128101;</span>
+            <span>Employee Benefit</span>
+            <span class="nav-chevron" aria-hidden="true">⌄</span>
+        </button>
+        @if (employeeBenefitExpanded)
+        {
+            <div class="nav-submenu">
+                <NavLink class="nav-link" href="/employee-benefit" Match="NavLinkMatch.All">Employee Benefit</NavLink>
+                <NavLink class="nav-link" href="/employee-total-reward" Match="NavLinkMatch.All">Employee Total Reward</NavLink>
+            </div>
+        }
+    </div>
+
+    <div class="nav-group @(benefitAdministrationExpanded ? "expanded" : string.Empty)">
+        <button class="nav-group-toggle" type="button" @onclick="ToggleBenefitAdministration" aria-expanded="@benefitAdministrationExpanded">
+            <span class="nav-group-icon" aria-hidden="true">&#128203;</span>
+            <span>Benefit Administration</span>
+            <span class="nav-chevron" aria-hidden="true">⌄</span>
+        </button>
+        @if (benefitAdministrationExpanded)
+        {
+            <div class="nav-submenu">
+                <NavLink class="nav-link" href="/benefit-management" Match="NavLinkMatch.All">Benefit Management</NavLink>
+            </div>
+        }
+    </div>
+</nav>
+
+<footer class="sidebar-footer">© 2026, Copyright by FPT</footer>
+
+@code {
+    private bool configurationExpanded = true;
+    private bool employeeBenefitExpanded;
+    private bool benefitAdministrationExpanded;
+
+    private void ToggleConfiguration() => configurationExpanded = !configurationExpanded;
+
+    private void ToggleEmployeeBenefit() => employeeBenefitExpanded = !employeeBenefitExpanded;
+
+    private void ToggleBenefitAdministration() => benefitAdministrationExpanded = !benefitAdministrationExpanded;
+}

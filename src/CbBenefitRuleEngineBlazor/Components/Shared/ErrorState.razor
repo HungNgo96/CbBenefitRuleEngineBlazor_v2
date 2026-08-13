@@ -1,0 +1,21 @@
+﻿<div class="error-state" role="alert">
+    <strong>@Title</strong>
+    <p>@Message</p>
+    @if (Retry.HasDelegate)
+    {
+        <button class="btn btn-outline" type="button" @onclick="RetryAsync">Try again</button>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string Title { get; set; } = "Something went wrong";
+
+    [Parameter]
+    public string Message { get; set; } = "We could not load this information.";
+
+    [Parameter]
+    public EventCallback Retry { get; set; }
+
+    private Task RetryAsync() => Retry.InvokeAsync();
+}

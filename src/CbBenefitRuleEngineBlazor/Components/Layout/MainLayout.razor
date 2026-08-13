@@ -1,23 +1,35 @@
 ﻿@inherits LayoutComponentBase
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
-
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+<div class="app-shell">
+    <header class="topbar">
+        <a class="topbar-brand" href="/" aria-label="C&B home">C&amp;B</a>
+        <div class="topbar-actions" aria-label="User actions">
+            <button class="topbar-icon" type="button" aria-label="Notifications">&#128276;</button>
+            <button class="topbar-icon" type="button" aria-label="Calendar">&#128197;</button>
+            <span class="topbar-avatar" aria-label="Signed in user">SH</span>
         </div>
+    </header>
 
-        <article class="content px-4">
-            @Body
-        </article>
-    </main>
+    <div class="shell-body">
+        <aside class="sidebar" aria-label="Primary navigation">
+            <NavMenu />
+        </aside>
+
+        <main class="main-content">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="/">C&amp;B</a>
+                <span class="breadcrumb-separator" aria-hidden="true">›</span>
+                <span>Workspace</span>
+            </nav>
+            <article class="content-slot">
+                @Body
+            </article>
+        </main>
+    </div>
 </div>
 
-<div id="blazor-error-ui">
+<div id="blazor-error-ui" role="alert">
     An unhandled error has occurred.
     <a href="" class="reload">Reload</a>
-    <a class="dismiss">🗙</a>
+    <button type="button" class="dismiss" aria-label="Dismiss">&#10005;</button>
 </div>
