@@ -1,5 +1,7 @@
+using CbBenefitRuleEngineBlazor.Application.Abstractions;
 using CbBenefitRuleEngineBlazor.Components;
 using CbBenefitRuleEngineBlazor.Components.Shared;
+using CbBenefitRuleEngineBlazor.Infrastructure.Mock;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -7,6 +9,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddScoped<BreadcrumbState>();
+builder.Services.AddSingleton<InMemoryAppStore>();
+builder.Services.AddScoped<ICatalogService, MockCatalogService>();
+builder.Services.AddScoped<IEmployeeService, MockEmployeeService>();
 
 var app = builder.Build();
 
