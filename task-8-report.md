@@ -1,0 +1,28 @@
+# Task 8 Report — Priority and Payment Information UI
+
+## Delivered
+
+- Added `RulePrioritySet`/`RulePriorityEntry` and `PaymentInformation` domain entities.
+- Added `IPriorityService` and `IPaymentInformationService` abstractions.
+- Added in-memory mock services and seed/store support.
+- Added shared priority/payment validation, including duplicate priority detection, payment method/date/recurrence validation, and condition-group validation.
+- Added `/priority-settings` with FirstMatch, HighestPriority, and AllMatch strategies; duplicate highlighting; add/remove rows; drag/drop reorder; automatic priority numbering; notes; and strategy hints.
+- Added `/payment-information` with Benefit Rule, condition groups, organization scope, On-cycle/Off-cycle, payroll sub-period, date range, frequency, recurrence rule, duplicate warnings, and save behavior.
+- Integrated Cash-only Payment Information into `BenefitRuleEditor`; Cash validates payment setup, while Non-cash hides the card and skips payment validation.
+- Added payment uniqueness enforcement through both the payment service and rule save path.
+- Removed stale payment records when a rule changes from Cash to Non-cash.
+- Added 13 focused Task 8 tests covering priority validation/UI, payment uniqueness/validation/UI, Cash/Non-cash behavior, duplicate rule saves, and payment cleanup.
+- Preserved all `version_3` prototype files and existing contracts.
+
+## Verification
+
+- Focused tests: `dotnet test tests/CbBenefitRuleEngineBlazor.Tests --filter FullyQualifiedName~PriorityPaymentTests --no-restore` — **13 passed, 0 failed**.
+- Full tests: `dotnet test --no-restore` — **95 passed, 0 failed**.
+- Solution build: `dotnet build CbBenefitRuleEngineBlazor.sln --no-restore` — **0 warnings, 0 errors**.
+- `git diff --check` — clean.
+
+## Commits
+
+- `a6f3b31 feat: add priority and payment information UI`
+- `0b825ca fix: enforce payment uniqueness and cleanup`
+- `29d6037 fix: normalize condition group uniqueness`
