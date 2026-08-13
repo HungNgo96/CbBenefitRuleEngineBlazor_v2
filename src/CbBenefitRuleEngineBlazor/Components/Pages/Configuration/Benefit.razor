@@ -107,7 +107,7 @@
         AddCell(builder, ref sequence, item.SubWellbeing);
         AddCell(builder, ref sequence, item.BenefitUnitGroup);
         AddCell(builder, ref sequence, item.BenefitUnit);
-        AddCell(builder, ref sequence, item.MappingElement ?? item.MappingType);
+        AddCell(builder, ref sequence, FormatMapping(item.MappingType, item.MappingElement));
         builder.OpenElement(sequence++, "td");
         builder.AddMarkupContent(sequence++, item.Status == RecordStatus.Active
             ? "<span class=\"status-badge success\">Active</span>"
@@ -232,6 +232,26 @@
         BenefitType.NonCashNonTaxable => "Non-cash non-taxable",
         _ => "Cash"
     };
+
+    private static string FormatMapping(string? mappingType, string? mappingElement)
+    {
+        if (string.IsNullOrWhiteSpace(mappingType) && string.IsNullOrWhiteSpace(mappingElement))
+        {
+            return "—";
+        }
+
+        if (string.IsNullOrWhiteSpace(mappingType))
+        {
+            return mappingElement!;
+        }
+
+        if (string.IsNullOrWhiteSpace(mappingElement))
+        {
+            return mappingType;
+        }
+
+        return $"{mappingType} - {mappingElement}";
+    }
 
     private static void AddCell(RenderTreeBuilder builder, ref int sequence, string? value, string? cssClass = null)
     {

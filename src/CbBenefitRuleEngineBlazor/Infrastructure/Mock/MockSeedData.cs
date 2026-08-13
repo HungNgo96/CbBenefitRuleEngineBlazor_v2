@@ -9,7 +9,11 @@ public static class MockSeedData
     {
         Code = code,
         Name = name,
+        ShortName = name,
+        LongName = name,
         BenefitType = BenefitType.Cash,
+        MappingType = "Earning",
+        MappingElement = name,
         Status = RecordStatus.Active,
         Companies = new[] { "FPT" }
     };
@@ -63,7 +67,9 @@ public static class MockSeedData
             Code = "BASE001",
             Name = "Lương cơ bản",
             ShortName = "Lương cơ bản",
+            LongName = "Lương cơ bản theo hợp đồng lao động",
             MappingType = "Earning",
+            MappingElements = new[] { "Lương cơ bản", "Thưởng KPI" },
             Status = RecordStatus.Active
         },
         new CompensationCatalog
@@ -71,7 +77,9 @@ public static class MockSeedData
             Code = "KPI001",
             Name = "Thưởng KPI",
             ShortName = "Thưởng KPI",
+            LongName = "Thưởng theo chỉ số KPI hàng quý",
             MappingType = "Earning",
+            MappingElements = new[] { "Thưởng KPI" },
             Status = RecordStatus.Active
         },
         new CompensationCatalog
@@ -79,7 +87,9 @@ public static class MockSeedData
             Code = "PHONE001",
             Name = "Phụ cấp điện thoại",
             ShortName = "Phụ cấp điện thoại",
+            LongName = "Phụ cấp cước điện thoại hàng tháng",
             MappingType = "Allowance",
+            MappingElements = new[] { "Phụ cấp điện thoại" },
             Status = RecordStatus.Active
         }
     }.Select(WithId).ToArray();
@@ -168,8 +178,8 @@ public static class MockSeedData
         Id = Guid.NewGuid(),
         Code = item.Code,
         Name = item.Name,
-        ShortName = item.ShortName,
-        LongName = item.LongName,
+        ShortName = item.ShortName ?? item.Name,
+        LongName = item.LongName ?? item.Name,
         BenefitType = item.BenefitType,
         Country = item.Country,
         Companies = item.Companies,
@@ -194,8 +204,8 @@ public static class MockSeedData
         Id = Guid.NewGuid(),
         Code = item.Code,
         Name = item.Name,
-        ShortName = item.ShortName,
-        LongName = item.LongName,
+        ShortName = item.ShortName ?? item.Name,
+        LongName = item.LongName ?? item.Name,
         Country = item.Country,
         CashType = item.CashType,
         Frequency = item.Frequency,

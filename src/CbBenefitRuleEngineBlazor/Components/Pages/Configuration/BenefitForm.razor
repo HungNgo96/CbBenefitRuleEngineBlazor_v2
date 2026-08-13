@@ -219,16 +219,23 @@
     private readonly string[] mappingTypes = ["Allowance", "Earning"];
     private readonly Dictionary<string, string[]> mappingElements = new(StringComparer.Ordinal)
     {
-        ["Allowance"] = ["Phụ cấp ăn trưa", "Phụ cấp xăng xe", "Phụ cấp điện thoại", "Phụ cấp nhà ở", "Phụ cấp bảo hiểm sức khỏe", "Phụ cấp khác"],
-        ["Earning"] = ["Thưởng hiệu suất", "Thưởng KPI", "Lương làm thêm giờ", "Thưởng lễ, Tết", "Trợ cấp học phí con"]
+        ["Allowance"] = ["Phụ cấp ăn trưa", "Phụ cấp xăng xe", "Phụ cấp điện thoại", "Phụ cấp nhà ở", "Phụ cấp độc hại", "Phụ cấp bảo hiểm sức khỏe", "Phụ cấp bảo hiểm nhân thọ", "Phụ cấp khám sức khỏe", "Phụ cấp tư vấn tâm lý", "Phụ cấp gym", "Phụ cấp nuôi con nhỏ", "Phụ cấp di chuyển xanh", "Phụ cấp khác"],
+        ["Earning"] = ["Thưởng hiệu suất", "Thưởng KPI", "Lương làm thêm giờ", "Thưởng lễ, Tết", "Trợ cấp học phí con", "Hỗ trợ điện thoại 1", "Hỗ trợ điện thoại 2"]
     };
     private readonly Dictionary<string, string[]> unitOptions = new(StringComparer.Ordinal)
     {
         ["Currency"] = ["VND", "USD", "JPY"],
-        ["Frequency"] = ["Lần (Time/Occurrence)"],
-        ["Service"] = ["Buổi (Session)"],
-        ["Time"] = ["Ngày (Day)", "Giờ (Hour)"],
-        ["Quantity"] = ["Cái (Piece)", "Người (Person)"],
+        ["Quantity"] = ["Cái (Each)", "Chiếc", "Bộ (Set)", "Đôi (Pair)", "Gói (Pack)", "Hộp (Box)", "Chai (Bottle)", "Lon (Can)", "Thẻ (Card)", "Thiết bị (Device)"],
+        ["Time"] = ["Giờ (Hour)", "Ngày (Day)", "Tuần (Week)", "Tháng (Month)", "Năm (Year)"],
+        ["Frequency"] = ["Lần (Time/Occurrence)", "Đợt (Batch/Occurrence)"],
+        ["Transportation"] = ["Km", "Chuyến (Trip)", "Vé (Ticket)"],
+        ["Data"] = ["KB", "MB", "GB", "TB", "Phút (Minute)", "Tin nhắn (SMS)"],
+        ["Service"] = ["Gói dịch vụ (Package)", "Gói thành viên (Membership)", "Đăng ký (Subscription)", "Giấy phép (License)", "Khóa học (Course)", "Buổi (Session)"],
+        ["Food"] = ["Suất (Meal)", "Voucher", "Coupon"],
+        ["Financial"] = ["%", "Tháng lương (Month Salary)", "Cổ phiếu (Share)", "Quyền chọn (Stock Option)", "Điểm thưởng (Point)"],
+        ["People"] = ["Người (Person)", "Người phụ thuộc (Dependent)"],
+        ["Misc"] = ["Phần quà (Gift)", "Mục (Item)"],
+        ["Boolean"] = ["Có", "Không"],
         ["Unlimited"] = ["Không giới hạn"]
     };
 
@@ -352,8 +359,8 @@
             Code = model?.Code,
             Country = model?.Country,
             Companies = model?.Companies.ToList() ?? [],
-            ShortName = model?.ShortName,
-            LongName = model?.LongName,
+            ShortName = model?.ShortName ?? model?.Name,
+            LongName = model?.LongName ?? model?.Name,
             BenefitType = model?.BenefitType ?? BenefitType.Cash,
             Frequency = model?.Frequency,
             EntryType = model?.EntryType ?? "Pre Tax",

@@ -169,14 +169,25 @@
             </select>
         </div>
         <div class="form-field">
-            <label for="compensation-mapping-element">Mapping Element</label>
-            <select id="compensation-mapping-element" @bind="form.MappingElement" disabled="@(string.IsNullOrWhiteSpace(form.MappingType))">
-                <option value="">Select Element</option>
-                @foreach (var element in AvailableMappingElements)
+            <label>Mapping Element</label>
+            <div id="compensation-mapping-element" class="mapping-options" role="group" aria-label="Mapping Element">
+                @if (AvailableMappingElements.Any())
                 {
-                    <option value="@element">@element</option>
+                    @foreach (var element in AvailableMappingElements)
+                    {
+                        <label class="checkbox-option">
+                            <input type="checkbox" name="compensation-mapping-element" value="@element"
+                                   checked="@form.MappingElements.Contains(element)"
+                                   @onchange="args => SetMappingElement(element, args)" />
+                            @element
+                        </label>
+                    }
                 }
-            </select>
+                else
+                {
+                    <span class="form-hint">Select a Mapping Type first.</span>
+                }
+            </div>
         </div>
         <div class="form-field">
             <label for="compensation-effective-date">Effective Date <span class="required">*</span></label>
@@ -218,17 +229,24 @@
     private readonly string[] mappingTypes = ["Allowance", "Earning", "Salary"];
     private readonly Dictionary<string, string[]> mappingElements = new(StringComparer.Ordinal)
     {
-        ["Allowance"] = ["Phụ cấp chức vụ", "Phụ cấp trách nhiệm", "Phụ cấp thâm niên", "Phụ cấp điện thoại", "Phụ cấp nhà ở", "Phụ cấp khác"],
-        ["Earning"] = ["Thưởng hiệu suất", "Thưởng KPI", "Lương làm thêm giờ", "Thưởng lễ, Tết", "Thưởng ký hợp đồng", "Thưởng thâm niên"],
+        ["Allowance"] = ["Phụ cấp chức vụ", "Phụ cấp trách nhiệm", "Phụ cấp thâm niên", "Phụ cấp điện thoại", "Phụ cấp nhà ở", "Phụ cấp ăn trưa", "Phụ cấp xăng xe", "Phụ cấp độc hại", "Phụ cấp khác"],
+        ["Earning"] = ["Thưởng hiệu suất", "Thưởng KPI", "Lương làm thêm giờ", "Thưởng lễ, Tết", "Thưởng ký hợp đồng", "Thưởng thâm niên", "Hỗ trợ điện thoại 1", "Hỗ trợ điện thoại 2"],
         ["Salary"] = ["ABCD Salary", "Insurance Salary"]
     };
     private readonly Dictionary<string, string[]> unitOptions = new(StringComparer.Ordinal)
     {
         ["Currency"] = ["VND", "USD", "JPY"],
-        ["Frequency"] = ["Lần (Time/Occurrence)"],
-        ["Service"] = ["Buổi (Session)"],
-        ["Time"] = ["Ngày (Day)", "Giờ (Hour)"],
-        ["Quantity"] = ["Cái (Piece)", "Người (Person)"],
+        ["Quantity"] = ["Cái (Each)", "Chiếc", "Bộ (Set)", "Đôi (Pair)", "Gói (Pack)", "Hộp (Box)", "Chai (Bottle)", "Lon (Can)", "Thẻ (Card)", "Thiết bị (Device)"],
+        ["Time"] = ["Giờ (Hour)", "Ngày (Day)", "Tuần (Week)", "Tháng (Month)", "Năm (Year)"],
+        ["Frequency"] = ["Lần (Time/Occurrence)", "Đợt (Batch/Occurrence)"],
+        ["Transportation"] = ["Km", "Chuyến (Trip)", "Vé (Ticket)"],
+        ["Data"] = ["KB", "MB", "GB", "TB", "Phút (Minute)", "Tin nhắn (SMS)"],
+        ["Service"] = ["Gói dịch vụ (Package)", "Gói thành viên (Membership)", "Đăng ký (Subscription)", "Giấy phép (License)", "Khóa học (Course)", "Buổi (Session)"],
+        ["Food"] = ["Suất (Meal)", "Voucher", "Coupon"],
+        ["Financial"] = ["%", "Tháng lương (Month Salary)", "Cổ phiếu (Share)", "Quyền chọn (Stock Option)", "Điểm thưởng (Point)"],
+        ["People"] = ["Người (Person)", "Người phụ thuộc (Dependent)"],
+        ["Misc"] = ["Phần quà (Gift)", "Mục (Item)"],
+        ["Boolean"] = ["Có", "Không"],
         ["Unlimited"] = ["Không giới hạn"]
     };
 
@@ -283,9 +301,23 @@
 
     private void HandleMappingTypeChanged()
     {
-        if (!AvailableMappingElements.Contains(form.MappingElement, StringComparer.Ordinal))
+        form.MappingElements = form.MappingElements
+            .Where(element => AvailableMappingElements.Contains(element, StringComparer.Ordinal))
+            .ToList();
+    }
+
+    private void SetMappingElement(string element, ChangeEventArgs args)
+    {
+        var selected = args.Value is bool value && value;
+        if (selected && !form.MappingElements.Contains(element, StringComparer.Ordinal))
         {
-            form.MappingElement = null;
+            form.MappingElements = [.. form.MappingElements, element];
+        }
+        else if (!selected)
+        {
+            form.MappingElements = form.MappingElements
+                .Where(item => item != element)
+                .ToList();
         }
     }
 
@@ -330,7 +362,7 @@
         public string? BenefitUnitGroup { get; set; }
         public string? BenefitUnit { get; set; }
         public string? MappingType { get; set; }
-        public string? MappingElement { get; set; }
+        public List<string> MappingElements { get; set; } = [];
         public RecordStatus Status { get; set; } = RecordStatus.Active;
 
         [Required(ErrorMessage = "Effective Date is required.")]
@@ -342,8 +374,8 @@
             Code = model?.Code,
             Country = model?.Country,
             Companies = model?.Companies.ToList() ?? [],
-            ShortName = model?.ShortName,
-            LongName = model?.LongName,
+            ShortName = model?.ShortName ?? model?.Name,
+            LongName = model?.LongName ?? model?.Name,
             CashType = model?.CashType,
             Frequency = model?.Frequency,
             EntryType = model?.EntryType ?? "Pre Tax",
@@ -355,7 +387,7 @@
             BenefitUnitGroup = model?.BenefitUnitGroup,
             BenefitUnit = model?.BenefitUnit,
             MappingType = model?.MappingType,
-            MappingElement = model?.MappingElements.FirstOrDefault(),
+            MappingElements = model?.MappingElements.ToList() ?? [],
             Status = model?.Status ?? RecordStatus.Active,
             EffectiveDate = model?.EffectiveFrom?.ToString("yyyy-MM-dd")
         };
@@ -380,7 +412,7 @@
             BenefitUnit = BenefitUnit,
             Companies = Companies.ToArray(),
             MappingType = MappingType,
-            MappingElements = string.IsNullOrWhiteSpace(MappingElement) ? Array.Empty<string>() : [MappingElement],
+            MappingElements = MappingElements.ToArray(),
             Status = Status,
             EffectiveFrom = DateOnly.TryParseExact(EffectiveDate, "yyyy-MM-dd", out var date) ? date : null
         };

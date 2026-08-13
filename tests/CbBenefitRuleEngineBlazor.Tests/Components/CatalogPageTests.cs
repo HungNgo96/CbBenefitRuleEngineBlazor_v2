@@ -4,6 +4,7 @@ using CbBenefitRuleEngineBlazor.Application.Abstractions;
 using CbBenefitRuleEngineBlazor.Components.Pages.Configuration;
 using CbBenefitRuleEngineBlazor.Domain.Entities;
 using CbBenefitRuleEngineBlazor.Infrastructure.Mock;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CbBenefitRuleEngineBlazor.Tests.Components;
@@ -89,6 +90,24 @@ public sealed class CatalogPageTests
     }
 
     [Fact]
+    public void BenefitPage_ShowsMappingTypeAndElement()
+    {
+        using var ctx = CreateContext();
+        var cut = ctx.RenderComponent<Benefit>();
+
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("Earning - Thưởng Tháng 13"));
+    }
+
+    [Fact]
+    public void CompensationPage_ShowsMappingTypeAndAllElements()
+    {
+        using var ctx = CreateContext();
+        var cut = ctx.RenderComponent<Compensation>();
+
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("Earning - Lương cơ bản, Thưởng KPI"));
+    }
+
+    [Fact]
     public void CompensationPage_ShowsListAndSearchesByCode()
     {
         using var ctx = CreateContext();
@@ -120,6 +139,43 @@ public sealed class CatalogPageTests
     }
 
     [Fact]
+    public void CatalogForms_ExposeEveryPrototypeUnitGroupAndCascadeItsUnits()
+    {
+        using var ctx = new BunitContext();
+        var groups = new[] { "Currency", "Quantity", "Time", "Frequency", "Transportation", "Data", "Service", "Food", "Financial", "People", "Misc", "Boolean", "Unlimited" };
+        var expectedUnits = new Dictionary<string, string>
+        {
+            ["Currency"] = "VND",
+            ["Quantity"] = "Cái (Each)",
+            ["Time"] = "Giờ (Hour)",
+            ["Frequency"] = "Lần (Time/Occurrence)",
+            ["Transportation"] = "Km",
+            ["Data"] = "KB",
+            ["Service"] = "Gói dịch vụ (Package)",
+            ["Food"] = "Suất (Meal)",
+            ["Financial"] = "%",
+            ["People"] = "Người (Person)",
+            ["Misc"] = "Phần quà (Gift)",
+            ["Boolean"] = "Có",
+            ["Unlimited"] = "Không giới hạn"
+        };
+        var cut = ctx.RenderComponent<BenefitForm>();
+
+        foreach (var group in groups)
+        {
+            cut.Find("select#benefit-unit-group").Change(group);
+            cut.Find("select#benefit-unit").TextContent.Should().Contain(expectedUnits[group]);
+        }
+
+        var compensationCut = ctx.RenderComponent<CompensationForm>();
+        foreach (var group in groups)
+        {
+            compensationCut.Find("select#compensation-unit-group").Change(group);
+            compensationCut.Find("select#compensation-unit").TextContent.Should().Contain(expectedUnits[group]);
+        }
+    }
+
+    [Fact]
     public void CompensationForm_CascadesBenefitUnitOptions()
     {
         using var ctx = new BunitContext();
@@ -134,6 +190,46 @@ public sealed class CatalogPageTests
         cut.Find("select#compensation-unit-group").Change("Time");
         cut.Find("select#compensation-unit").TextContent.Should().Contain("Hour");
         cut.Find("select#compensation-unit").TextContent.Should().NotContain("VND");
+    }
+
+    [Fact]
+    public async Task EditingSeededRecordsPopulatesRequiredNames()
+    {
+        using var ctx = CreateContext();
+        var service = ctx.Services.GetRequiredService<ICatalogService>();
+        var benefit = (await service.SearchBenefitsAsync(new(1, 25, "B13"), CancellationToken.None)).Items.Single();
+        var compensation = (await service.SearchCompensationsAsync(new(1, 25, "BASE001"), CancellationToken.None)).Items.Single();
+
+        var benefitCut = ctx.RenderComponent<BenefitForm>(parameters => parameters.Add(component => component.Model, benefit));
+        benefitCut.Find("input#benefit-short-name").GetAttribute("value").Should().Be("Thưởng Tháng 13");
+        benefitCut.Find("input#benefit-long-name").GetAttribute("value").Should().Be("Thưởng Tháng 13");
+
+        var compensationCut = ctx.RenderComponent<CompensationForm>(parameters => parameters.Add(component => component.Model, compensation));
+        compensationCut.Find("input#compensation-short-name").GetAttribute("value").Should().Be("Lương cơ bản");
+        compensationCut.Find("input#compensation-long-name").GetAttribute("value").Should().Be("Lương cơ bản theo hợp đồng lao động");
+    }
+
+    [Fact]
+    public void CompensationForm_MappingElementsAreMultiselectAndPersistAllSelections()
+    {
+        using var ctx = new BunitContext();
+        CompensationCatalog? saved = null;
+        var cut = ctx.RenderComponent<CompensationForm>(parameters => parameters
+            .Add(component => component.OnSave, EventCallback.Factory.Create<CompensationCatalog>(this, item => saved = item)));
+
+        cut.Find("select#compensation-mapping-type").Change("Earning");
+        cut.Find("input[name='compensation-mapping-element'][value='Thưởng KPI']").Change(true);
+        cut.Find("input[name='compensation-mapping-element'][value='Thưởng hiệu suất']").Change(true);
+
+        cut.Find("input#compensation-code").Change("C-MULTI");
+        cut.Find("input#compensation-short-name").Change("Multi");
+        cut.Find("input#compensation-long-name").Change("Multi long");
+        cut.Find("input[name='compensation-company'][value='FPT']").Change(true);
+        cut.Find("input#compensation-effective-date").Change("2026-08-13");
+        cut.Find("button[type='submit']").Click();
+
+        saved.Should().NotBeNull();
+        saved!.MappingElements.Should().BeEquivalentTo(new[] { "Thưởng KPI", "Thưởng hiệu suất" });
     }
 
     [Fact]

@@ -97,8 +97,8 @@
         AddCell(builder, ref sequence, item.Code, "code");
         AddCell(builder, ref sequence, item.Country);
         AddCell(builder, ref sequence, string.Join(", ", item.Companies));
-        AddCell(builder, ref sequence, item.ShortName);
-        AddCell(builder, ref sequence, item.LongName);
+        AddCell(builder, ref sequence, item.ShortName ?? item.Name);
+        AddCell(builder, ref sequence, item.LongName ?? item.Name);
         AddCell(builder, ref sequence, item.Frequency);
         AddCell(builder, ref sequence, item.CashType);
         AddCell(builder, ref sequence, item.EntryType);
@@ -107,7 +107,7 @@
         AddCell(builder, ref sequence, item.SubWellbeing);
         AddCell(builder, ref sequence, item.BenefitUnitGroup);
         AddCell(builder, ref sequence, item.BenefitUnit);
-        AddCell(builder, ref sequence, item.MappingType);
+        AddCell(builder, ref sequence, FormatMapping(item.MappingType, item.MappingElements));
         builder.OpenElement(sequence++, "td");
         builder.AddMarkupContent(sequence++, item.Status == RecordStatus.Active
             ? "<span class=\"status-badge success\">Active</span>"
@@ -224,6 +224,27 @@
     {
         isToastVisible = false;
         return Task.CompletedTask;
+    }
+
+    private static string FormatMapping(string? mappingType, IReadOnlyList<string> mappingElements)
+    {
+        var elements = string.Join(", ", mappingElements.Where(element => !string.IsNullOrWhiteSpace(element)));
+        if (string.IsNullOrWhiteSpace(mappingType) && string.IsNullOrWhiteSpace(elements))
+        {
+            return "—";
+        }
+
+        if (string.IsNullOrWhiteSpace(mappingType))
+        {
+            return elements;
+        }
+
+        if (string.IsNullOrWhiteSpace(elements))
+        {
+            return mappingType;
+        }
+
+        return $"{mappingType} - {elements}";
     }
 
     private static void AddCell(RenderTreeBuilder builder, ref int sequence, string? value, string? cssClass = null)
