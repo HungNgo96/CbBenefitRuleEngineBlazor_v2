@@ -112,6 +112,51 @@ public sealed class EmployeePageTests
     }
 
     [Fact]
+    public async Task SaveAsync_RejectsNonPositiveAmountWhenTypeIsMissingOrUnknown()
+    {
+        var sut = new MockEmployeeBenefitService(new InMemoryAppStore());
+        foreach (var type in new[] { null, "Other" })
+        {
+            var invalidItem = new EmployeeBenefitEntity
+            {
+                EmployeeId = "FE-2204",
+                Type = type!,
+                Element = "Voucher quà tặng",
+                ValueType = "Non-Cash",
+                Amount = -1,
+                EffectiveStartDate = new DateOnly(2026, 8, 13)
+            };
+
+            var action = () => sut.SaveAsync(invalidItem, CancellationToken.None);
+
+            await action.Should().ThrowAsync<InvalidOperationException>()
+                .WithMessage("*positive number*");
+        }
+    }
+
+    [Fact]
+    public async Task SaveAsync_NormalizesNonQuantifiableAliasesAndZeroesAmount()
+    {
+        var sut = new MockEmployeeBenefitService(new InMemoryAppStore());
+        foreach (var valueType in new[] { "NonQuantifiable", "non-quantifiable" })
+        {
+            var saved = await sut.SaveAsync(new EmployeeBenefitEntity
+            {
+                EmployeeId = "FE-2204",
+                Type = "Other",
+                Element = "Wellness Day",
+                ValueType = valueType,
+                Amount = 999,
+                Note = "Wellness description",
+                EffectiveStartDate = new DateOnly(2026, 8, 13)
+            }, CancellationToken.None);
+
+            saved.ValueType.Should().Be("Non-Quantifiable");
+            saved.Amount.Should().Be(0);
+        }
+    }
+
+    [Fact]
     public async Task SaveAsync_RejectsNonQuantifiableItemWithoutDescription()
     {
         var sut = new MockEmployeeBenefitService(new InMemoryAppStore());

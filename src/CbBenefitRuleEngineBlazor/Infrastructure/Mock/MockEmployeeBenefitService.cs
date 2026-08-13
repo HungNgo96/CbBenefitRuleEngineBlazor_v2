@@ -232,7 +232,7 @@ public sealed class MockEmployeeBenefitService : IEmployeeBenefitService
         Type = item.Type,
         ElementCode = item.ElementCode?.Trim() ?? string.Empty,
         Element = item.Element.Trim(),
-        Amount = item.ValueType == "Non-Quantifiable" ? 0 : item.Amount,
+        Amount = NormalizeValueType(item.ValueType) == "Non-Quantifiable" ? 0 : item.Amount,
         Currency = string.IsNullOrWhiteSpace(item.Currency) ? "VND" : item.Currency,
         ValueType = NormalizeValueType(item.ValueType),
         HaveDecision = item.HaveDecision,

@@ -18,8 +18,10 @@ public static class EmployeeBenefitValidation
                 : null;
         }
 
-        if ((string.Equals(item.Type?.Trim(), "Benefit", StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(item.Type?.Trim(), "Compensation", StringComparison.OrdinalIgnoreCase)) && item.Amount <= 0)
+        var isMonetaryValue = valueType is "Cash" or "Non-Cash";
+        var isBenefitOrCompensation = string.Equals(item.Type?.Trim(), "Benefit", StringComparison.OrdinalIgnoreCase) ||
+                                      string.Equals(item.Type?.Trim(), "Compensation", StringComparison.OrdinalIgnoreCase);
+        if ((isMonetaryValue || isBenefitOrCompensation) && item.Amount <= 0)
         {
             return "Amount must be a positive number for monetary Benefit/Compensation entries.";
         }

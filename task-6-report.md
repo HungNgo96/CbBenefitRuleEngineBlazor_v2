@@ -35,3 +35,13 @@ Implemented Task 6 against the `version_3` prototypes.
 - Focused Employee page tests: **14 passed**.
 - Full test suite: **65 passed, 0 failed**.
 - Solution build: **0 warnings, 0 errors**.
+
+## Round 2 Validation Fix
+- Monetary amount validation now applies to Cash/Non-Cash entries even when `Type` is null or unknown, while retaining Benefit/Compensation validation.
+- `CopyBenefit` now normalizes value-type aliases/casing before zeroing Non-Quantifiable amounts.
+- Added regression tests for null/unknown monetary types and `NonQuantifiable`/`non-quantifiable` amount normalization.
+
+### Round 2 Verification
+- Focused Employee page tests: **16 passed**.
+- Full test suite: **67 passed, 0 failed**.
+- Solution build: **0 warnings, 0 errors**.
