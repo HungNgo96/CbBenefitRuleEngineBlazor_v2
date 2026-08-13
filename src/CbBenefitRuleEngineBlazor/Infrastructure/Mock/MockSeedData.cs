@@ -100,6 +100,7 @@ public static class MockSeedData
         Name = name,
         DataCategory = "Value",
         DataType = dataType,
+        EffectiveFrom = new DateOnly(2026, 1, 1),
         Status = RecordStatus.Active
     };
 
@@ -138,7 +139,9 @@ public static class MockSeedData
     {
         Code = code,
         Name = name,
+        DataCategory = "Value",
         DataType = dataType,
+        EffectiveFrom = new DateOnly(2026, 1, 1),
         Status = RecordStatus.Active
     };
 
@@ -150,6 +153,18 @@ public static class MockSeedData
         string? picklist = null) => new()
     {
         CriteriaCode = criteriaCode,
+        CriteriaName = criteriaCode switch
+        {
+            "CTY" => "Công ty",
+            "PHONGBAN" => "Phòng ban",
+            "CAPBAC" => "Cấp bậc",
+            "LOAI_NV" => "Loại nhân viên",
+            "TINHTRANG_HN" => "Tình trạng hôn nhân",
+            "LOAI_HD" => "Loại hợp đồng",
+            "NHOM_LUONG" => "Nhóm lương (Pay Group)",
+            "DIA_DIEM" => "Địa điểm làm việc",
+            _ => criteriaCode
+        },
         ValueType = valueType,
         Module = module,
         Function = function,
@@ -231,8 +246,11 @@ public static class MockSeedData
         Code = item.Code,
         Name = item.Name,
         Description = item.Description,
+        ExternalSource = item.ExternalSource,
+        EffectiveFrom = item.EffectiveFrom,
         DataCategory = item.DataCategory,
         DataType = item.DataType,
+        IsReferenced = item.IsReferenced || string.Equals(item.Code, "CTY", StringComparison.OrdinalIgnoreCase),
         Status = item.Status
     };
 

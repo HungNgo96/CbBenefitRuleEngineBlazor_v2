@@ -1,0 +1,204 @@
+@using System.ComponentModel.DataAnnotations
+@using CbBenefitRuleEngineBlazor.Domain.Entities
+@using CbBenefitRuleEngineBlazor.Domain.Enums
+
+<EditForm Model="@form" OnValidSubmit="HandleValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <div class="form-error" role="alert">@ErrorMessage</div>
+    }
+    <div class="form-grid">
+        <div class="form-field">
+            <label for="parameter-code">Parameter Code <span class="required">*</span></label>
+            <InputText id="parameter-code" name="parameter-code" @bind-Value="form.Code" />
+            <ValidationMessage For="@(() => form.Code)" />
+        </div>
+        <div class="form-field">
+            <label for="parameter-name">Parameter Name <span class="required">*</span></label>
+            <InputText id="parameter-name" name="parameter-name" @bind-Value="form.Name" />
+            <ValidationMessage For="@(() => form.Name)" />
+        </div>
+        <div class="form-field">
+            <label for="parameter-data-category">Data Category <span class="required">*</span></label>
+            <select id="parameter-data-category" name="data-category"
+                    @bind="form.DataCategory" @bind:after="HandleCategoryChanged"
+                    disabled="@form.IsReferenced">
+                <option value="">Select Data Category</option>
+                <option value="Boolean">True/False</option>
+                <option value="Value">Value</option>
+            </select>
+            <ValidationMessage For="@(() => form.DataCategory)" />
+            @if (form.IsReferenced)
+            {
+                <div class="field-hint referenced-warning" role="note">
+                    Data Category cannot be changed because this Parameter is referenced by an Employee Benefit Attribute.
+                </div>
+            }
+        </div>
+        @if (form.DataCategory == "Value")
+        {
+            <div class="form-field">
+                <label for="parameter-data-type">Data Type <span class="required">*</span></label>
+                <select id="parameter-data-type" name="data-type" @bind="form.DataType">
+                    <option value="">Select Data Type</option>
+                    @foreach (var dataType in ValueDataTypes)
+                    {
+                        <option value="@dataType">@GetDataTypeLabel(dataType)</option>
+                    }
+                </select>
+                <ValidationMessage For="@(() => form.DataTypeSelection)" />
+                <div id="value-format-help" class="field-hint">
+                    Defines the storage and input format for this Parameter value and the control shown in Employee Benefit Attributes.
+                </div>
+            </div>
+        }
+        <div class="form-field">
+            <label for="parameter-effective-date">Effective Date <span class="required">*</span></label>
+            <InputText id="parameter-effective-date" name="effective-date" type="date" @bind-Value="form.EffectiveDate" />
+            <ValidationMessage For="@(() => form.EffectiveDate)" />
+        </div>
+        <div class="form-field">
+            <label>Status</label>
+            <div class="radio-options">
+                <label class="radio-option">
+                    <input type="radio" name="parameter-status" value="Active"
+                           checked="@(form.Status == RecordStatus.Active)"
+                           @onchange="() => form.Status = RecordStatus.Active" />
+                    Active
+                </label>
+                <label class="radio-option">
+                    <input type="radio" name="parameter-status" value="Inactive"
+                           checked="@(form.Status == RecordStatus.Inactive)"
+                           @onchange="() => form.Status = RecordStatus.Inactive" />
+                    Inactive
+                </label>
+            </div>
+        </div>
+        <div class="form-field full-width">
+            <label for="parameter-description">Description</label>
+            <InputTextArea id="parameter-description" name="description" @bind-Value="form.Description" />
+        </div>
+        <div class="form-field full-width">
+            <label for="parameter-external-source">External Data Source</label>
+            <InputTextArea id="parameter-external-source" name="external-source" @bind-Value="form.ExternalSource" />
+            <div class="field-hint">Record the approved process or external source that provides this value.</div>
+        </div>
+    </div>
+    <div class="form-actions">
+        <button class="btn btn-secondary" type="button" @onclick="CancelAsync">Cancel</button>
+        <button class="btn btn-primary" type="submit">Save</button>
+    </div>
+</EditForm>
+
+@code {
+    private static readonly ParameterDataType[] ValueDataTypes =
+    [
+        ParameterDataType.Text,
+        ParameterDataType.Boolean,
+        ParameterDataType.Integer,
+        ParameterDataType.Decimal,
+        ParameterDataType.Date
+    ];
+
+    [Parameter]
+    public ParameterDefinition? Model { get; set; }
+
+    [Parameter]
+    public string? ErrorMessage { get; set; }
+
+    [Parameter]
+    public EventCallback<ParameterDefinition> OnSave { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private ParameterFormModel form = default!;
+
+    protected override void OnInitialized()
+    {
+        form = ParameterFormModel.From(Model);
+    }
+
+    private void HandleCategoryChanged()
+    {
+        if (form.DataCategory == "Boolean")
+        {
+            form.DataType = ParameterDataType.Boolean;
+        }
+        else if (form.DataCategory == "Value" && form.DataType == ParameterDataType.Boolean)
+        {
+            form.DataType = null;
+        }
+    }
+
+    private Task HandleValidSubmit() => OnSave.InvokeAsync(form.ToEntity());
+
+    private Task CancelAsync() => OnCancel.InvokeAsync();
+
+    private static string GetDataTypeLabel(ParameterDataType dataType) => dataType switch
+    {
+        ParameterDataType.Text => "Text (String)",
+        ParameterDataType.Integer => "Integer",
+        ParameterDataType.Decimal => "Decimal",
+        ParameterDataType.Boolean => "Boolean",
+        ParameterDataType.Date => "DateTime",
+        _ => dataType.ToString()
+    };
+
+    private sealed class ParameterFormModel
+    {
+        public Guid Id { get; init; }
+        public bool IsReferenced { get; init; }
+
+        [Required(ErrorMessage = "Parameter Code is required.")]
+        public string? Code { get; set; }
+
+        [Required(ErrorMessage = "Parameter Name is required.")]
+        public string? Name { get; set; }
+
+        [Required(ErrorMessage = "Data Category is required.")]
+        public string? DataCategory { get; set; }
+
+        public ParameterDataType? DataType { get; set; }
+
+        [Required(ErrorMessage = "Data Type is required.")]
+        public string? DataTypeSelection => DataCategory == "Value" ? DataType?.ToString() : "selected";
+
+        [Required(ErrorMessage = "Effective Date is required.")]
+        public string? EffectiveDate { get; set; }
+
+        public RecordStatus Status { get; set; } = RecordStatus.Active;
+        public string? Description { get; set; }
+        public string? ExternalSource { get; set; }
+
+        public static ParameterFormModel From(ParameterDefinition? model) => new()
+        {
+            Id = model?.Id ?? Guid.Empty,
+            IsReferenced = model?.IsReferenced ?? false,
+            Code = model?.Code,
+            Name = model?.Name,
+            DataCategory = model?.DataCategory,
+            DataType = model?.DataCategory == "Boolean" ? ParameterDataType.Boolean : model?.DataType,
+            EffectiveDate = model?.EffectiveFrom?.ToString("yyyy-MM-dd"),
+            Status = model?.Status ?? RecordStatus.Active,
+            Description = model?.Description,
+            ExternalSource = model?.ExternalSource
+        };
+
+        public ParameterDefinition ToEntity() => new()
+        {
+            Id = Id,
+            Code = Code?.Trim() ?? string.Empty,
+            Name = Name?.Trim() ?? string.Empty,
+            Description = Description?.Trim(),
+            ExternalSource = ExternalSource?.Trim(),
+            EffectiveFrom = DateOnly.TryParseExact(EffectiveDate, "yyyy-MM-dd", out var date) ? date : null,
+            DataCategory = DataCategory,
+            DataType = DataCategory == "Boolean" ? ParameterDataType.Boolean : DataType ?? ParameterDataType.Text,
+            IsReferenced = IsReferenced,
+            Status = Status
+        };
+    }
+}

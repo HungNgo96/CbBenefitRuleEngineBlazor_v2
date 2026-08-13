@@ -1,0 +1,223 @@
+@page "/element-mapping"
+@using CbBenefitRuleEngineBlazor.Application.Abstractions
+@using CbBenefitRuleEngineBlazor.Application.Contracts
+@using MappingEntity = CbBenefitRuleEngineBlazor.Domain.Entities.ElementMapping
+@using CbBenefitRuleEngineBlazor.Domain.Enums
+@using Microsoft.AspNetCore.Components.Rendering
+@inject ICatalogService CatalogService
+
+<PageTitle>Element Mapping</PageTitle>
+
+<section class="catalog-page" aria-labelledby="element-mapping-page-title">
+    <header class="page-header">
+        <div>
+            <p class="page-kicker">C&amp;B Configuration</p>
+            <h1 id="element-mapping-page-title">Element Mapping</h1>
+            <p class="page-desc">Define the source data for each system criterion from PR_105 so Benefit Rule knows whether to show a picklist, module field, or free input.</p>
+        </div>
+        <button class="btn btn-primary create-element-mapping" type="button" @onclick="OpenCreate">＋ Create</button>
+    </header>
+
+    <div class="toolbar">
+        <div class="toolbar-left">
+            <SearchPanel Label="Search element mappings"
+                         Placeholder="Search criterion code, name, source..."
+                         Value="@search"
+                         SearchChanged="HandleSearchChanged" />
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <ErrorState Message="@errorMessage" Retry="LoadAsync" />
+    }
+    else
+    {
+        <DataTable Items="@items" IsLoading="@isLoading" RowTemplate="@RowTemplate" HeaderTemplate="@HeaderTemplate" />
+        @if (!isLoading && items.Count > 0)
+        {
+            <Pagination Page="@currentPage" PageSize="@pageSize" TotalItems="@totalItems" PageChanged="HandlePageChanged" />
+        }
+    }
+</section>
+
+<AppModal IsOpen="@isFormOpen" Title="@(editing is null ? "Add New Element Mapping" : "Edit Element Mapping")" Closed="CloseFormAsync">
+    <ChildContent>
+        <ElementMappingForm Model="@editing" ErrorMessage="@saveError" OnSave="HandleSaveAsync" OnCancel="CloseFormAsync" />
+    </ChildContent>
+</AppModal>
+
+<ToastHost IsVisible="@isToastVisible" Message="@toastMessage" Dismissed="DismissToastAsync" />
+
+@code {
+    private readonly CancellationToken cancellationToken = CancellationToken.None;
+    private IReadOnlyList<MappingEntity> items = Array.Empty<MappingEntity>();
+    private MappingEntity? editing;
+    private string search = string.Empty;
+    private string errorMessage = string.Empty;
+    private string saveError = string.Empty;
+    private string toastMessage = string.Empty;
+    private int currentPage = 1;
+    private const int pageSize = 25;
+    private int totalItems;
+    private bool isLoading = true;
+    private bool isFormOpen;
+    private bool isToastVisible;
+
+    private RenderFragment HeaderTemplate => builder =>
+    {
+        var sequence = 0;
+        builder.OpenElement(sequence++, "tr");
+        foreach (var heading in new[] { "Criteria", "Criteria Name", "Source Module", "Value Type", "Value Source", "Status", "Actions" })
+        {
+            builder.OpenElement(sequence++, "th");
+            builder.AddContent(sequence++, heading);
+            builder.CloseElement();
+        }
+        builder.CloseElement();
+    };
+
+    private RenderFragment<MappingEntity> RowTemplate => item => builder =>
+    {
+        var sequence = 0;
+        builder.OpenElement(sequence++, "tr");
+        AddCell(builder, ref sequence, item.CriteriaCode, "code");
+        AddCell(builder, ref sequence, item.CriteriaName);
+        AddCell(builder, ref sequence, GetSourceModule(item.CriteriaCode));
+        AddCell(builder, ref sequence, FormatValueType(item.ValueType));
+        AddCell(builder, ref sequence, FormatValueSource(item));
+        builder.OpenElement(sequence++, "td");
+        builder.AddMarkupContent(sequence++, item.Status == RecordStatus.Active
+            ? "<span class=\"status-badge success\">Active</span>"
+            : "<span class=\"status-badge neutral\">Inactive</span>");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "td");
+        builder.AddAttribute(sequence++, "class", "table-actions");
+        builder.OpenElement(sequence++, "button");
+        builder.AddAttribute(sequence++, "class", "btn btn-outline edit-element-mapping");
+        builder.AddAttribute(sequence++, "type", "button");
+        builder.AddAttribute(sequence++, "onclick", EventCallback.Factory.Create(this, () => OpenEdit(item)));
+        builder.AddContent(sequence++, "Edit");
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+    };
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        isLoading = true;
+        errorMessage = string.Empty;
+        try
+        {
+            var result = await CatalogService.SearchElementMappingsAsync(new PageQuery(currentPage, pageSize, search), cancellationToken);
+            items = result.Items;
+            totalItems = result.TotalCount;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            errorMessage = exception.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task HandleSearchChanged(string value)
+    {
+        search = value;
+        currentPage = 1;
+        await LoadAsync();
+    }
+
+    private async Task HandlePageChanged(int value)
+    {
+        currentPage = value;
+        await LoadAsync();
+    }
+
+    private void OpenCreate()
+    {
+        editing = null;
+        saveError = string.Empty;
+        isFormOpen = true;
+    }
+
+    private void OpenEdit(MappingEntity item)
+    {
+        editing = item;
+        saveError = string.Empty;
+        isFormOpen = true;
+    }
+
+    private Task CloseFormAsync()
+    {
+        isFormOpen = false;
+        editing = null;
+        saveError = string.Empty;
+        return Task.CompletedTask;
+    }
+
+    private async Task HandleSaveAsync(MappingEntity item)
+    {
+        try
+        {
+            await CatalogService.SaveElementMappingAsync(item, cancellationToken);
+            await CloseFormAsync();
+            await LoadAsync();
+            ShowToast("Saved");
+        }
+        catch (InvalidOperationException exception)
+        {
+            saveError = exception.Message;
+        }
+    }
+
+    private void ShowToast(string message)
+    {
+        toastMessage = message;
+        isToastVisible = true;
+    }
+
+    private Task DismissToastAsync()
+    {
+        isToastVisible = false;
+        return Task.CompletedTask;
+    }
+
+    private static string GetSourceModule(string? criteriaCode) => criteriaCode switch
+    {
+        "NHOM_LUONG" or "MUC_LUONG_TT" => "Payroll",
+        _ when !string.IsNullOrWhiteSpace(criteriaCode) => "Core HR",
+        _ => "—"
+    };
+
+    private static string FormatValueType(string? valueType) => valueType switch
+    {
+        "Picklist" => "Picklist",
+        "ModuleCategory" or "FunctionScreen" => "Module Category",
+        "Value" or "FreeInput" => "Value",
+        _ => "—"
+    };
+
+    private static string FormatValueSource(MappingEntity item) => item.ValueType switch
+    {
+        "Picklist" => $"Picklist: {item.Picklist ?? "—"}",
+        "ModuleCategory" or "FunctionScreen" => $"{item.Module ?? "—"} › {item.Function ?? "—"}",
+        "Value" or "FreeInput" => $"Free input: {item.FreeInputDataType?.ToString() ?? "—"}",
+        _ => "—"
+    };
+
+    private static void AddCell(RenderTreeBuilder builder, ref int sequence, string? value, string? cssClass = null)
+    {
+        builder.OpenElement(sequence++, "td");
+        if (!string.IsNullOrWhiteSpace(cssClass))
+        {
+            builder.AddAttribute(sequence++, "class", cssClass);
+        }
+        builder.AddContent(sequence++, string.IsNullOrWhiteSpace(value) ? "—" : value);
+        builder.CloseElement();
+    }
+}

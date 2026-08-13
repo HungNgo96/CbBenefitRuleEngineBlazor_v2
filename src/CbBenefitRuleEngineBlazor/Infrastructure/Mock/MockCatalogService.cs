@@ -1,6 +1,7 @@
 using CbBenefitRuleEngineBlazor.Application.Abstractions;
 using CbBenefitRuleEngineBlazor.Application.Contracts;
 using CbBenefitRuleEngineBlazor.Domain.Entities;
+using CbBenefitRuleEngineBlazor.Domain.Enums;
 
 namespace CbBenefitRuleEngineBlazor.Infrastructure.Mock;
 
@@ -109,13 +110,29 @@ public sealed class MockCatalogService : ICatalogService
     {
         ArgumentNullException.ThrowIfNull(item);
         cancellationToken.ThrowIfCancellationRequested();
-        var saved = item.Id == Guid.Empty ? CopyWithId(item, Guid.NewGuid()) : item;
+
         lock (_store.SyncRoot)
         {
-            Replace(_store.Parameters, saved);
-        }
+            ValidateParameter(item);
+            var duplicate = _store.Parameters.FirstOrDefault(parameter =>
+                parameter.Id != item.Id &&
+                string.Equals(parameter.Code.Trim(), item.Code.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (duplicate is not null)
+            {
+                throw new InvalidOperationException($"Parameter Code '{item.Code.Trim()}' already exists.");
+            }
 
-        return Task.FromResult(saved);
+            var existing = _store.Parameters.FirstOrDefault(parameter => parameter.Id == item.Id);
+            if (existing is { IsReferenced: true } &&
+                !string.Equals(existing.DataCategory, item.DataCategory, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException("Data Category cannot be changed because the parameter is referenced.");
+            }
+
+            var saved = item.Id == Guid.Empty ? CopyWithId(item, Guid.NewGuid()) : item;
+            Replace(_store.Parameters, saved);
+            return Task.FromResult(saved);
+        }
     }
 
     public Task<PagedResult<ElementMapping>> SearchElementMappingsAsync(PageQuery query, CancellationToken cancellationToken)
@@ -133,13 +150,69 @@ public sealed class MockCatalogService : ICatalogService
     {
         ArgumentNullException.ThrowIfNull(item);
         cancellationToken.ThrowIfCancellationRequested();
-        var saved = item.Id == Guid.Empty ? CopyWithId(item, Guid.NewGuid()) : item;
+
         lock (_store.SyncRoot)
         {
-            Replace(_store.ElementMappings, saved);
-        }
+            ValidateElementMapping(item);
+            var duplicate = _store.ElementMappings.FirstOrDefault(mapping =>
+                mapping.Id != item.Id &&
+                string.Equals(mapping.CriteriaCode.Trim(), item.CriteriaCode.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (duplicate is not null)
+            {
+                throw new InvalidOperationException($"Element Mapping for criterion '{item.CriteriaCode.Trim()}' already exists.");
+            }
 
-        return Task.FromResult(saved);
+            var saved = item.Id == Guid.Empty ? CopyWithId(item, Guid.NewGuid()) : item;
+            Replace(_store.ElementMappings, saved);
+            return Task.FromResult(saved);
+        }
+    }
+
+    private static void ValidateParameter(ParameterDefinition item)
+    {
+        if (string.IsNullOrWhiteSpace(item.Code))
+            throw new InvalidOperationException("Parameter Code is required.");
+        if (string.IsNullOrWhiteSpace(item.Name))
+            throw new InvalidOperationException("Parameter Name is required.");
+        if (string.IsNullOrWhiteSpace(item.DataCategory))
+            throw new InvalidOperationException("Data Category is required.");
+        if (!string.Equals(item.DataCategory, "Boolean", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(item.DataCategory, "Value", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Data Category must be Boolean or Value.");
+        if (item.EffectiveFrom is null)
+            throw new InvalidOperationException("Effective Date is required.");
+
+        if (string.Equals(item.DataCategory, "Boolean", StringComparison.OrdinalIgnoreCase) &&
+            item.DataType != ParameterDataType.Boolean)
+            throw new InvalidOperationException("Boolean parameters must use Boolean data type.");
+    }
+
+    private static void ValidateElementMapping(ElementMapping item)
+    {
+        if (string.IsNullOrWhiteSpace(item.CriteriaCode))
+            throw new InvalidOperationException("Criteria is required.");
+        if (string.IsNullOrWhiteSpace(item.ValueType))
+            throw new InvalidOperationException("Value Type is required.");
+        if (!string.Equals(item.ValueType, "Picklist", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(item.ValueType, "ModuleCategory", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(item.ValueType, "FunctionScreen", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(item.ValueType, "Value", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(item.ValueType, "FreeInput", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Value Type is invalid.");
+
+        if (string.Equals(item.ValueType, "Picklist", StringComparison.OrdinalIgnoreCase) &&
+            string.IsNullOrWhiteSpace(item.Picklist))
+            throw new InvalidOperationException("Picklist is required.");
+
+        if ((string.Equals(item.ValueType, "ModuleCategory", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(item.ValueType, "FunctionScreen", StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrWhiteSpace(item.Module) || string.IsNullOrWhiteSpace(item.Function)))
+            throw new InvalidOperationException("Module and Function are required.");
+
+        if ((string.Equals(item.ValueType, "Value", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(item.ValueType, "FreeInput", StringComparison.OrdinalIgnoreCase)) &&
+            item.FreeInputDataType is null)
+            throw new InvalidOperationException("Free-input data type is required.");
     }
 
     private static PagedResult<T> Page<T>(
@@ -236,8 +309,11 @@ public sealed class MockCatalogService : ICatalogService
         Code = item.Code,
         Name = item.Name,
         Description = item.Description,
+        ExternalSource = item.ExternalSource,
+        EffectiveFrom = item.EffectiveFrom,
         DataCategory = item.DataCategory,
         DataType = item.DataType,
+        IsReferenced = item.IsReferenced,
         Status = item.Status
     };
 

@@ -1,0 +1,323 @@
+@using System.ComponentModel.DataAnnotations
+@using MappingEntity = CbBenefitRuleEngineBlazor.Domain.Entities.ElementMapping
+@using CbBenefitRuleEngineBlazor.Domain.Enums
+
+<EditForm Model="@form" OnValidSubmit="HandleValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <div class="form-error" role="alert">@ErrorMessage</div>
+    }
+    <div class="form-grid">
+        <div class="form-field">
+            <label for="mapping-criteria">Criteria <span class="required">*</span> <span class="field-hint-inline">(source: PR_105)</span></label>
+            <select id="mapping-criteria" name="criteria" @bind="form.CriteriaCode" @bind:after="HandleCriteriaChanged">
+                <option value="">Select Criteria</option>
+                @foreach (var criteria in CriteriaCatalog)
+                {
+                    <option value="@criteria.Code">@criteria.Code - @criteria.Name</option>
+                }
+            </select>
+            <ValidationMessage For="@(() => form.CriteriaSelection)" />
+        </div>
+        <div class="form-field">
+            <label for="mapping-criteria-name">Criteria Name</label>
+            <InputText id="mapping-criteria-name" name="criteria-name" @bind-Value="form.CriteriaName" readonly />
+        </div>
+        <div class="form-field">
+            <label for="mapping-source-module">Source Module <span class="field-hint-inline">(source: PR_105)</span></label>
+            <InputText id="mapping-source-module" name="source-module" @bind-Value="form.SourceModule" readonly />
+        </div>
+        <div class="form-field">
+            <label for="mapping-criteria-data-type">Data Type <span class="field-hint-inline">(source: PR_105)</span></label>
+            <InputText id="mapping-criteria-data-type" name="criteria-data-type" @bind-Value="form.CriteriaDataType" readonly />
+        </div>
+        <div class="form-field">
+            <label for="mapping-value-type">Value Type <span class="required">*</span></label>
+            <select id="mapping-value-type" name="value-type" @bind="form.ValueType" @bind:after="HandleValueTypeChanged">
+                <option value="">Select Value Type</option>
+                <option value="Picklist">Picklist</option>
+                <option value="ModuleCategory">Module Category</option>
+                <option value="Value">Value</option>
+            </select>
+            <ValidationMessage For="@(() => form.ValueType)" />
+        </div>
+        @if (form.ValueType == "Picklist")
+        {
+            <div class="form-field mapping-source-group full-width" id="mapping-picklist-group">
+                <label for="mapping-picklist">Picklist <span class="required">*</span></label>
+                <select id="mapping-picklist" name="picklist" @bind="form.Picklist">
+                    <option value="">Select Picklist</option>
+                    @foreach (var picklist in Picklists)
+                    {
+                        <option value="@picklist">@picklist</option>
+                    }
+                </select>
+                <ValidationMessage For="@(() => form.PicklistSelection)" />
+            </div>
+        }
+        else if (form.ValueType == "ModuleCategory")
+        {
+            <div class="form-field mapping-source-group">
+                <label for="mapping-module">Module <span class="required">*</span></label>
+                <select id="mapping-module" name="module" @bind="form.Module" @bind:after="HandleModuleChanged">
+                    <option value="">Select Module</option>
+                    @foreach (var module in FunctionsByModule.Keys)
+                    {
+                        <option value="@module">@module</option>
+                    }
+                </select>
+                <ValidationMessage For="@(() => form.ModuleSelection)" />
+            </div>
+            <div class="form-field mapping-source-group">
+                <label for="mapping-function">Function <span class="required">*</span></label>
+                <select id="mapping-function" name="function" @bind="form.Function" disabled="@(!AvailableFunctions.Any())">
+                    <option value="">Select Function</option>
+                    @foreach (var function in AvailableFunctions)
+                    {
+                        <option value="@function">@function</option>
+                    }
+                </select>
+                <ValidationMessage For="@(() => form.FunctionSelection)" />
+            </div>
+        }
+        else if (form.ValueType == "Value")
+        {
+            <div class="form-field mapping-source-group full-width" id="mapping-free-input-group">
+                <label for="mapping-free-input-data-type">Free-input Data Type <span class="required">*</span></label>
+                <select id="mapping-free-input-data-type" name="free-input-data-type" @bind="form.FreeInputDataType">
+                    <option value="">Select Data Type</option>
+                    @foreach (var dataType in FreeInputDataTypes)
+                    {
+                        <option value="@dataType">@GetDataTypeLabel(dataType)</option>
+                    }
+                </select>
+                <ValidationMessage For="@(() => form.FreeInputSelection)" />
+                <div id="free-input-help" class="field-hint">
+                    This type applies to the free-input control in Rule Builder and may differ from the PR_105 default data type above.
+                </div>
+            </div>
+        }
+        <div class="form-field">
+            <label>Status</label>
+            <div class="radio-options">
+                <label class="radio-option">
+                    <input type="radio" name="mapping-status" value="Active"
+                           checked="@(form.Status == RecordStatus.Active)"
+                           @onchange="() => form.Status = RecordStatus.Active" />
+                    Active
+                </label>
+                <label class="radio-option">
+                    <input type="radio" name="mapping-status" value="Inactive"
+                           checked="@(form.Status == RecordStatus.Inactive)"
+                           @onchange="() => form.Status = RecordStatus.Inactive" />
+                    Inactive
+                </label>
+            </div>
+        </div>
+        <div class="form-field full-width">
+            <label for="mapping-note">Note</label>
+            <InputTextArea id="mapping-note" name="note" @bind-Value="form.Note" />
+        </div>
+    </div>
+    <div class="form-actions">
+        <button class="btn btn-secondary" type="button" @onclick="CancelAsync">Cancel</button>
+        <button class="btn btn-primary" type="submit">Save</button>
+    </div>
+</EditForm>
+
+@code {
+    private static readonly CriteriaOption[] CriteriaCatalog =
+    [
+        new("CTY", "Công ty", "Core HR", "Text"),
+        new("PHONGBAN", "Phòng ban", "Core HR", "Text"),
+        new("CAPBAC", "Cấp bậc", "Core HR", "Text"),
+        new("LOAI_NV", "Loại nhân viên", "Core HR", "Text"),
+        new("TINHTRANG_HN", "Tình trạng hôn nhân", "Core HR", "Text"),
+        new("LOAI_HD", "Loại hợp đồng", "Core HR", "Text"),
+        new("NHOM_LUONG", "Nhóm lương (Pay Group)", "Payroll", "Text"),
+        new("DIA_DIEM", "Địa điểm làm việc", "Core HR", "Text"),
+        new("SONAM_TNIEM", "Số năm thâm niên", "Core HR", "Number"),
+        new("TUOI_NV", "Tuổi nhân viên", "Core HR", "Number"),
+        new("MUC_LUONG_TT", "Mức lương tối thiểu vùng", "Payroll", "Number")
+    ];
+
+    private static readonly string[] Picklists =
+    [
+        "Danh mục Công ty",
+        "Danh mục Phòng ban",
+        "Danh mục Cấp bậc (Grade)",
+        "Danh mục Loại hợp đồng",
+        "Danh mục Pay Group",
+        "Danh mục Địa điểm",
+        "Danh mục Chức danh",
+        "Danh mục Loại nhân viên",
+        "Danh mục Tình trạng hôn nhân"
+    ];
+
+    private static readonly Dictionary<string, string[]> FunctionsByModule = new(StringComparer.Ordinal)
+    {
+        ["HR"] = ["Job Data", "Manage Employee Group", "Employee Central"],
+        ["PR"] = ["Define Benefit Rule", "Employee Benefit"]
+    };
+
+    private static readonly ParameterDataType[] FreeInputDataTypes =
+    [
+        ParameterDataType.Text,
+        ParameterDataType.Boolean,
+        ParameterDataType.Integer,
+        ParameterDataType.Decimal,
+        ParameterDataType.Date
+    ];
+
+    [Parameter]
+    public MappingEntity? Model { get; set; }
+
+    [Parameter]
+    public string? ErrorMessage { get; set; }
+
+    [Parameter]
+    public EventCallback<MappingEntity> OnSave { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private ElementMappingFormModel form = default!;
+
+    private IEnumerable<string> AvailableFunctions =>
+        form is not null && form.Module is not null && FunctionsByModule.TryGetValue(form.Module, out var functions)
+            ? functions
+            : Array.Empty<string>();
+
+    protected override void OnInitialized()
+    {
+        form = ElementMappingFormModel.From(Model);
+    }
+
+    private void HandleCriteriaChanged()
+    {
+        var criteria = CriteriaCatalog.FirstOrDefault(item => item.Code == form.CriteriaCode);
+        form.CriteriaName = criteria?.Name;
+        form.SourceModule = criteria?.SourceModule;
+        form.CriteriaDataType = criteria?.DataType;
+    }
+
+    private void HandleValueTypeChanged()
+    {
+        if (form.ValueType != "Picklist")
+        {
+            form.Picklist = null;
+        }
+        if (form.ValueType != "ModuleCategory")
+        {
+            form.Module = null;
+            form.Function = null;
+        }
+        if (form.ValueType != "Value")
+        {
+            form.FreeInputDataType = null;
+        }
+    }
+
+    private void HandleModuleChanged()
+    {
+        if (!AvailableFunctions.Contains(form.Function, StringComparer.Ordinal))
+        {
+            form.Function = null;
+        }
+    }
+
+    private Task HandleValidSubmit() => OnSave.InvokeAsync(form.ToEntity());
+
+    private Task CancelAsync() => OnCancel.InvokeAsync();
+
+    private static string GetDataTypeLabel(ParameterDataType dataType) => dataType switch
+    {
+        ParameterDataType.Text => "Text (String)",
+        ParameterDataType.Integer => "Integer",
+        ParameterDataType.Decimal => "Decimal",
+        ParameterDataType.Boolean => "Boolean",
+        ParameterDataType.Date => "DateTime",
+        _ => dataType.ToString()
+    };
+
+    private sealed record CriteriaOption(string Code, string Name, string SourceModule, string DataType);
+
+    private sealed class ElementMappingFormModel
+    {
+        public Guid Id { get; init; }
+
+        [Required(ErrorMessage = "Criteria is required.")]
+        public string? CriteriaCode { get; set; }
+
+        [Required(ErrorMessage = "Criteria is required.")]
+        public string? CriteriaSelection => CriteriaCode;
+        public string? CriteriaName { get; set; }
+        public string? SourceModule { get; set; }
+        public string? CriteriaDataType { get; set; }
+
+        [Required(ErrorMessage = "Value Type is required.")]
+        public string? ValueType { get; set; }
+
+        public string? Picklist { get; set; }
+        public string? Module { get; set; }
+        public string? Function { get; set; }
+        public ParameterDataType? FreeInputDataType { get; set; }
+        public RecordStatus Status { get; set; } = RecordStatus.Active;
+        public string? Note { get; set; }
+
+        [Required(ErrorMessage = "Picklist is required.")]
+        public string? PicklistSelection => ValueType == "Picklist" ? Picklist : "selected";
+
+        [Required(ErrorMessage = "Module is required.")]
+        public string? ModuleSelection => ValueType == "ModuleCategory" ? Module : "selected";
+
+        [Required(ErrorMessage = "Function is required.")]
+        public string? FunctionSelection => ValueType == "ModuleCategory" ? Function : "selected";
+
+        [Required(ErrorMessage = "Free-input data type is required.")]
+        public string? FreeInputSelection => ValueType == "Value" ? FreeInputDataType?.ToString() : "selected";
+
+        public static ElementMappingFormModel From(MappingEntity? model)
+        {
+            var criteria = CriteriaCatalog.FirstOrDefault(item => item.Code == model?.CriteriaCode);
+            var valueType = model?.ValueType switch
+            {
+                "FunctionScreen" => "ModuleCategory",
+                "FreeInput" => "Value",
+                _ => model?.ValueType
+            };
+
+            return new()
+            {
+                Id = model?.Id ?? Guid.Empty,
+                CriteriaCode = model?.CriteriaCode,
+                CriteriaName = model?.CriteriaName ?? criteria?.Name,
+                SourceModule = criteria?.SourceModule,
+                CriteriaDataType = criteria?.DataType,
+                ValueType = valueType,
+                Picklist = model?.Picklist,
+                Module = model?.Module,
+                Function = model?.Function,
+                FreeInputDataType = model?.FreeInputDataType,
+                Status = model?.Status ?? RecordStatus.Active,
+                Note = model?.Note
+            };
+        }
+
+        public MappingEntity ToEntity() => new()
+        {
+            Id = Id,
+            CriteriaCode = CriteriaCode?.Trim() ?? string.Empty,
+            CriteriaName = CriteriaName?.Trim(),
+            ValueType = ValueType,
+            Picklist = ValueType == "Picklist" ? Picklist?.Trim() : null,
+            Module = ValueType == "ModuleCategory" ? Module?.Trim() : null,
+            Function = ValueType == "ModuleCategory" ? Function?.Trim() : null,
+            FreeInputDataType = ValueType == "Value" ? FreeInputDataType : null,
+            Status = Status,
+            Note = Note?.Trim()
+        };
+    }
+}
