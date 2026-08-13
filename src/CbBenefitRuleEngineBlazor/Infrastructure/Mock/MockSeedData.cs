@@ -210,7 +210,9 @@ public static class MockSeedData
         Companies = item.Companies,
         MappingType = item.MappingType,
         MappingElements = item.MappingElements,
-        Status = item.Status
+        Status = item.Status,
+        EffectiveFrom = item.EffectiveFrom,
+        EffectiveTo = item.EffectiveTo
     };
 
     private static ParameterDefinition WithId(ParameterDefinition item) => new()

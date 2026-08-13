@@ -670,6 +670,50 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     to { transform: rotate(360deg); }
 }
 
+.catalog-page {
+    min-width: 0;
+}
+
+.page-kicker {
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    margin: 0 0 4px;
+}
+
+.required {
+    color: var(--color-danger);
+}
+
+.company-options, .radio-options {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+}
+
+.checkbox-option, .radio-option {
+    align-items: center;
+    cursor: pointer;
+    display: inline-flex;
+    gap: 7px;
+}
+
+.validation-message {
+    color: var(--color-danger);
+    font-size: 12px;
+}
+
+.table-actions {
+    display: flex;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.table-actions .btn {
+    min-height: 32px;
+    padding: 5px 10px;
+}
+
 @media (max-width: 760px) {
     .shell-body {
         flex-direction: column;

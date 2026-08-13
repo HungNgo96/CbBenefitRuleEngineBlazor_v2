@@ -1,0 +1,239 @@
+@page "/compensation"
+@using CbBenefitRuleEngineBlazor.Application.Abstractions
+@using CbBenefitRuleEngineBlazor.Application.Contracts
+@using CbBenefitRuleEngineBlazor.Domain.Entities
+@using CbBenefitRuleEngineBlazor.Domain.Enums
+@using Microsoft.AspNetCore.Components.Rendering
+@inject ICatalogService CatalogService
+
+<PageTitle>Compensation</PageTitle>
+
+<section class="catalog-page" aria-labelledby="compensation-page-title">
+    <header class="page-header">
+        <div>
+            <p class="page-kicker">C&amp;B Configuration</p>
+            <h1 id="compensation-page-title">Compensation</h1>
+        </div>
+        <button class="btn btn-primary create-compensation" type="button" @onclick="OpenCreate">＋ Create</button>
+    </header>
+
+    <div class="toolbar">
+        <div class="toolbar-left">
+            <SearchPanel Label="Search compensations"
+                         Placeholder="Search compensation code, short name, long name..."
+                         Value="@search"
+                         SearchChanged="HandleSearchChanged" />
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <ErrorState Message="@errorMessage" Retry="LoadAsync" />
+    }
+    else
+    {
+        <DataTable Items="@items" IsLoading="@isLoading" RowTemplate="@RowTemplate" HeaderTemplate="@HeaderTemplate" />
+        @if (!isLoading && items.Count > 0)
+        {
+            <Pagination Page="@currentPage" PageSize="@pageSize" TotalItems="@totalItems" PageChanged="HandlePageChanged" />
+        }
+    }
+</section>
+
+<AppModal IsOpen="@isFormOpen" Title="@(editing is null ? "Add New Compensation" : "Edit Compensation")" Closed="CloseFormAsync">
+    <ChildContent>
+        <CompensationForm Model="@editing" OnSave="HandleSaveAsync" OnCancel="CloseFormAsync" />
+    </ChildContent>
+</AppModal>
+
+@if (isConfirmOpen && pendingDelete is not null)
+{
+    <ConfirmDialog Title="Delete Compensation"
+                   Message="Are you sure you want to delete this compensation?"
+                   ConfirmText="Delete"
+                   DecisionMade="HandleDeleteDecisionAsync" />
+}
+
+<ToastHost IsVisible="@isToastVisible" Message="@toastMessage" Dismissed="DismissToastAsync" />
+
+@code {
+    private readonly CancellationToken cancellationToken = CancellationToken.None;
+    private IReadOnlyList<CompensationCatalog> items = Array.Empty<CompensationCatalog>();
+    private CompensationCatalog? editing;
+    private CompensationCatalog? pendingDelete;
+    private string search = string.Empty;
+    private string errorMessage = string.Empty;
+    private string toastMessage = string.Empty;
+    private int currentPage = 1;
+    private const int pageSize = 25;
+    private int totalItems;
+    private bool isLoading = true;
+    private bool isFormOpen;
+    private bool isConfirmOpen;
+    private bool isToastVisible;
+
+    private RenderFragment HeaderTemplate => builder =>
+    {
+        var sequence = 0;
+        builder.OpenElement(sequence++, "tr");
+        foreach (var heading in new[]
+        {
+            "Compensation Code", "Country", "Company", "Short Name", "Long Name", "Frequency",
+            "Cash/Non-cash", "Entry Type", "Insurance Contribution", "Wellbeing Factor",
+            "Sub-Wellbeing", "Benefit Unit Group", "Benefit Unit", "Mapping", "Status", "Actions"
+        })
+        {
+            builder.OpenElement(sequence++, "th");
+            builder.AddContent(sequence++, heading);
+            builder.CloseElement();
+        }
+        builder.CloseElement();
+    };
+
+    private RenderFragment<CompensationCatalog> RowTemplate => item => builder =>
+    {
+        var sequence = 0;
+        builder.OpenElement(sequence++, "tr");
+        AddCell(builder, ref sequence, item.Code, "code");
+        AddCell(builder, ref sequence, item.Country);
+        AddCell(builder, ref sequence, string.Join(", ", item.Companies));
+        AddCell(builder, ref sequence, item.ShortName);
+        AddCell(builder, ref sequence, item.LongName);
+        AddCell(builder, ref sequence, item.Frequency);
+        AddCell(builder, ref sequence, item.CashType);
+        AddCell(builder, ref sequence, item.EntryType);
+        AddCell(builder, ref sequence, item.InsuranceContribution);
+        AddCell(builder, ref sequence, item.Wellbeing);
+        AddCell(builder, ref sequence, item.SubWellbeing);
+        AddCell(builder, ref sequence, item.BenefitUnitGroup);
+        AddCell(builder, ref sequence, item.BenefitUnit);
+        AddCell(builder, ref sequence, item.MappingType);
+        builder.OpenElement(sequence++, "td");
+        builder.AddMarkupContent(sequence++, item.Status == RecordStatus.Active
+            ? "<span class=\"status-badge success\">Active</span>"
+            : "<span class=\"status-badge neutral\">Inactive</span>");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "td");
+        builder.AddAttribute(sequence++, "class", "table-actions");
+        builder.OpenElement(sequence++, "button");
+        builder.AddAttribute(sequence++, "class", "btn btn-outline edit-compensation");
+        builder.AddAttribute(sequence++, "type", "button");
+        builder.AddAttribute(sequence++, "onclick", EventCallback.Factory.Create(this, () => OpenEdit(item)));
+        builder.AddContent(sequence++, "Edit");
+        builder.CloseElement();
+        builder.OpenElement(sequence++, "button");
+        builder.AddAttribute(sequence++, "class", "btn btn-danger delete-compensation");
+        builder.AddAttribute(sequence++, "type", "button");
+        builder.AddAttribute(sequence++, "onclick", EventCallback.Factory.Create(this, () => OpenDelete(item)));
+        builder.AddContent(sequence++, "Delete");
+        builder.CloseElement();
+        builder.CloseElement();
+        builder.CloseElement();
+    };
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        isLoading = true;
+        errorMessage = string.Empty;
+        try
+        {
+            var result = await CatalogService.SearchCompensationsAsync(new PageQuery(currentPage, pageSize, search), cancellationToken);
+            items = result.Items;
+            totalItems = result.TotalCount;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            errorMessage = exception.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task HandleSearchChanged(string value)
+    {
+        search = value;
+        currentPage = 1;
+        await LoadAsync();
+    }
+
+    private async Task HandlePageChanged(int value)
+    {
+        currentPage = value;
+        await LoadAsync();
+    }
+
+    private void OpenCreate()
+    {
+        editing = null;
+        isFormOpen = true;
+    }
+
+    private void OpenEdit(CompensationCatalog item)
+    {
+        editing = item;
+        isFormOpen = true;
+    }
+
+    private Task CloseFormAsync()
+    {
+        isFormOpen = false;
+        editing = null;
+        return Task.CompletedTask;
+    }
+
+    private async Task HandleSaveAsync(CompensationCatalog item)
+    {
+        await CatalogService.SaveCompensationAsync(item, cancellationToken);
+        await CloseFormAsync();
+        await LoadAsync();
+        ShowToast("Saved");
+    }
+
+    private void OpenDelete(CompensationCatalog item)
+    {
+        pendingDelete = item;
+        isConfirmOpen = true;
+    }
+
+    private async Task HandleDeleteDecisionAsync(bool confirmed)
+    {
+        isConfirmOpen = false;
+        if (!confirmed || pendingDelete is null)
+        {
+            pendingDelete = null;
+            return;
+        }
+
+        await CatalogService.DeleteCompensationAsync(pendingDelete.Id, cancellationToken);
+        pendingDelete = null;
+        await LoadAsync();
+        ShowToast("Deleted");
+    }
+
+    private void ShowToast(string message)
+    {
+        toastMessage = message;
+        isToastVisible = true;
+    }
+
+    private Task DismissToastAsync()
+    {
+        isToastVisible = false;
+        return Task.CompletedTask;
+    }
+
+    private static void AddCell(RenderTreeBuilder builder, ref int sequence, string? value, string? cssClass = null)
+    {
+        builder.OpenElement(sequence++, "td");
+        if (!string.IsNullOrWhiteSpace(cssClass))
+        {
+            builder.AddAttribute(sequence++, "class", cssClass);
+        }
+        builder.AddContent(sequence++, value ?? "—");
+        builder.CloseElement();
+    }
+}

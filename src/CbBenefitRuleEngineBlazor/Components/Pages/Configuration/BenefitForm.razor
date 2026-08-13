@@ -1,0 +1,398 @@
+@using System.ComponentModel.DataAnnotations
+@using CbBenefitRuleEngineBlazor.Domain.Entities
+@using CbBenefitRuleEngineBlazor.Domain.Enums
+
+<EditForm Model="@form" OnValidSubmit="HandleValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <div class="form-grid">
+        <div class="form-field">
+            <label for="benefit-code">Benefit Code <span class="required">*</span></label>
+            <InputText id="benefit-code" @bind-Value="form.Code" />
+            <ValidationMessage For="@(() => form.Code)" />
+        </div>
+        <div class="form-field">
+            <label for="benefit-country">Country</label>
+            <select id="benefit-country" @bind="form.Country">
+                <option value="">Select Country</option>
+                @foreach (var country in countries)
+                {
+                    <option value="@country">@country</option>
+                }
+            </select>
+        </div>
+        <div class="form-field full-width">
+            <label>Company <span class="required">*</span></label>
+            <div class="company-options" role="group" aria-label="Company">
+                @foreach (var company in companies)
+                {
+                    <label class="checkbox-option">
+                        <input type="checkbox" name="benefit-company" value="@company"
+                               checked="@form.Companies.Contains(company)"
+                               @onchange="args => SetCompany(company, args)" />
+                        @company
+                    </label>
+                }
+            </div>
+            <ValidationMessage For="@(() => form.Companies)" />
+        </div>
+        <div class="form-field">
+            <label for="benefit-short-name">Short Name <span class="required">*</span></label>
+            <InputText id="benefit-short-name" @bind-Value="form.ShortName" />
+            <ValidationMessage For="@(() => form.ShortName)" />
+        </div>
+        <div class="form-field">
+            <label for="benefit-long-name">Long Name <span class="required">*</span></label>
+            <InputText id="benefit-long-name" @bind-Value="form.LongName" />
+            <ValidationMessage For="@(() => form.LongName)" />
+        </div>
+        <div class="form-field">
+            <label for="benefit-frequency">Frequency</label>
+            <select id="benefit-frequency" @bind="form.Frequency">
+                <option value="">Select Frequency</option>
+                @foreach (var frequency in frequencies)
+                {
+                    <option value="@frequency">@frequency</option>
+                }
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="benefit-type">Cash/Non-cash</label>
+            <select id="benefit-type" @bind="form.BenefitType">
+                @foreach (var type in Enum.GetValues<BenefitType>())
+                {
+                    <option value="@type">@GetBenefitTypeLabel(type)</option>
+                }
+            </select>
+        </div>
+        <div class="form-field full-width">
+            <label>Entry Type</label>
+            <div class="radio-options">
+                @foreach (var entryType in entryTypes)
+                {
+                    <label class="radio-option">
+                        <input type="radio" name="benefit-entry-type" value="@entryType"
+                               checked="@(form.EntryType == entryType)"
+                               @onchange="() => SetEntryType(entryType)" />
+                        @entryType
+                    </label>
+                }
+            </div>
+        </div>
+        @if (form.EntryType == "Pre Tax")
+        {
+            <div class="form-field">
+                <label>Tax Calculation <span class="required">*</span></label>
+                <div class="radio-options">
+                    @foreach (var taxCalculation in taxCalculations)
+                    {
+                        <label class="radio-option">
+                            <input type="radio" name="benefit-tax-calculation" value="@taxCalculation"
+                                   checked="@(form.TaxCalculation == taxCalculation)"
+                                   @onchange="() => form.TaxCalculation = taxCalculation" />
+                            @taxCalculation
+                        </label>
+                    }
+                </div>
+                <ValidationMessage For="@(() => form.TaxCalculation)" />
+            </div>
+            @if (form.TaxCalculation == "No")
+            {
+                <div class="form-field">
+                    <label for="benefit-amount">Amount <span class="required">*</span></label>
+                    <InputText id="benefit-amount" @bind-Value="form.Amount" />
+                    <ValidationMessage For="@(() => form.Amount)" />
+                </div>
+            }
+        }
+        <div class="form-field">
+            <label>Insurance Contribution</label>
+            <div class="radio-options">
+                @foreach (var insuranceOption in yesNoOptions)
+                {
+                    <label class="radio-option">
+                        <input type="radio" name="benefit-insurance" value="@insuranceOption"
+                               checked="@(form.InsuranceContribution == insuranceOption)"
+                               @onchange="() => form.InsuranceContribution = insuranceOption" />
+                        @insuranceOption
+                    </label>
+                }
+            </div>
+        </div>
+        <div class="form-field">
+            <label for="benefit-wellbeing">Wellbeing Factor</label>
+            <select id="benefit-wellbeing" @bind="form.Wellbeing">
+                <option value="">Select Wellbeing Factor</option>
+                @foreach (var wellbeing in wellbeingFactors)
+                {
+                    <option value="@wellbeing">@wellbeing</option>
+                }
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="benefit-sub-wellbeing">Sub - Wellbeing</label>
+            <select id="benefit-sub-wellbeing" @bind="form.SubWellbeing">
+                <option value="">Select Sub-Wellbeing</option>
+                @foreach (var subWellbeing in subWellbeingFactors)
+                {
+                    <option value="@subWellbeing">@subWellbeing</option>
+                }
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="benefit-unit-group">Benefit Unit Group</label>
+            <select id="benefit-unit-group" @bind="form.BenefitUnitGroup" @bind:after="HandleUnitGroupChanged">
+                <option value="">Select Benefit Unit Group</option>
+                @foreach (var group in unitOptions.Keys)
+                {
+                    <option value="@group">@group</option>
+                }
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="benefit-unit">Benefit Unit</label>
+            <select id="benefit-unit" @bind="form.BenefitUnit" disabled="@(!AvailableUnits.Any())">
+                <option value="">Select Benefit Unit</option>
+                @foreach (var unit in AvailableUnits)
+                {
+                    <option value="@unit">@unit</option>
+                }
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="benefit-mapping-type">Mapping Type</label>
+            <select id="benefit-mapping-type" @bind="form.MappingType" @bind:after="HandleMappingTypeChanged">
+                <option value="">Select Type</option>
+                @foreach (var mappingType in mappingTypes)
+                {
+                    <option value="@mappingType">@mappingType</option>
+                }
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="benefit-mapping-element">Mapping Element</label>
+            <select id="benefit-mapping-element" @bind="form.MappingElement" disabled="@(string.IsNullOrWhiteSpace(form.MappingType))">
+                <option value="">Select Element</option>
+                @foreach (var element in AvailableMappingElements)
+                {
+                    <option value="@element">@element</option>
+                }
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="benefit-effective-date">Effective Date <span class="required">*</span></label>
+            <InputText id="benefit-effective-date" type="date" @bind-Value="form.EffectiveDate" />
+            <ValidationMessage For="@(() => form.EffectiveDate)" />
+        </div>
+        <div class="form-field">
+            <label for="benefit-status">Status</label>
+            <select id="benefit-status" @bind="form.Status">
+                <option value="@RecordStatus.Active">Active</option>
+                <option value="@RecordStatus.Inactive">Inactive</option>
+            </select>
+        </div>
+    </div>
+    <div class="form-actions">
+        <button class="btn btn-secondary" type="button" @onclick="CancelAsync">Cancel</button>
+        <button class="btn btn-primary" type="submit">Save</button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter]
+    public BenefitCatalog? Model { get; set; }
+
+    [Parameter]
+    public EventCallback<BenefitCatalog> OnSave { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private readonly string[] companies = ["FPT", "FPT IS", "FSOFT"];
+    private readonly string[] countries = ["Việt Nam", "Nhật Bản"];
+    private readonly string[] frequencies = ["Tháng", "Quý", "Năm", "Một lần"];
+    private readonly string[] entryTypes = ["Pre Tax", "Post Tax"];
+    private readonly string[] taxCalculations = ["Yes", "No"];
+    private readonly string[] yesNoOptions = ["Yes", "No"];
+    private readonly string[] wellbeingFactors = ["Body", "Financial", "Mind và Spirit"];
+    private readonly string[] subWellbeingFactors = ["Physical", "Emotional", "Family", "Financial", "Social", "Environmental"];
+    private readonly string[] mappingTypes = ["Allowance", "Earning"];
+    private readonly Dictionary<string, string[]> mappingElements = new(StringComparer.Ordinal)
+    {
+        ["Allowance"] = ["Phụ cấp ăn trưa", "Phụ cấp xăng xe", "Phụ cấp điện thoại", "Phụ cấp nhà ở", "Phụ cấp bảo hiểm sức khỏe", "Phụ cấp khác"],
+        ["Earning"] = ["Thưởng hiệu suất", "Thưởng KPI", "Lương làm thêm giờ", "Thưởng lễ, Tết", "Trợ cấp học phí con"]
+    };
+    private readonly Dictionary<string, string[]> unitOptions = new(StringComparer.Ordinal)
+    {
+        ["Currency"] = ["VND", "USD", "JPY"],
+        ["Frequency"] = ["Lần (Time/Occurrence)"],
+        ["Service"] = ["Buổi (Session)"],
+        ["Time"] = ["Ngày (Day)", "Giờ (Hour)"],
+        ["Quantity"] = ["Cái (Piece)", "Người (Person)"],
+        ["Unlimited"] = ["Không giới hạn"]
+    };
+
+    private BenefitFormModel form = default!;
+
+    private IEnumerable<string> AvailableUnits =>
+        form is not null && form.BenefitUnitGroup is not null && unitOptions.TryGetValue(form.BenefitUnitGroup, out var units)
+            ? units
+            : Array.Empty<string>();
+
+    private IEnumerable<string> AvailableMappingElements =>
+        form is not null && form.MappingType is not null && mappingElements.TryGetValue(form.MappingType, out var elements)
+            ? elements
+            : Array.Empty<string>();
+
+    protected override void OnInitialized()
+    {
+        form = BenefitFormModel.From(Model);
+    }
+
+    private void SetCompany(string company, ChangeEventArgs args)
+    {
+        var selected = args.Value is bool value && value;
+        if (selected && !form.Companies.Contains(company))
+        {
+            form.Companies = [.. form.Companies, company];
+        }
+        else if (!selected)
+        {
+            form.Companies = form.Companies.Where(item => item != company).ToList();
+        }
+    }
+
+    private void SetEntryType(string entryType)
+    {
+        form.EntryType = entryType;
+        if (entryType == "Post Tax")
+        {
+            form.TaxCalculation = null;
+            form.Amount = null;
+        }
+        else if (string.IsNullOrWhiteSpace(form.TaxCalculation))
+        {
+            form.TaxCalculation = "Yes";
+        }
+    }
+
+    private void HandleUnitGroupChanged()
+    {
+        if (!AvailableUnits.Contains(form.BenefitUnit, StringComparer.Ordinal))
+        {
+            form.BenefitUnit = null;
+        }
+    }
+
+    private void HandleMappingTypeChanged()
+    {
+        if (!AvailableMappingElements.Contains(form.MappingElement, StringComparer.Ordinal))
+        {
+            form.MappingElement = null;
+        }
+    }
+
+    private Task HandleValidSubmit() => OnSave.InvokeAsync(form.ToEntity());
+
+    private Task CancelAsync() => OnCancel.InvokeAsync();
+
+    private static string GetBenefitTypeLabel(BenefitType type) => type switch
+    {
+        BenefitType.NonCashTaxable => "Non-cash taxable",
+        BenefitType.NonCashNonTaxable => "Non-cash non-taxable",
+        _ => "Cash"
+    };
+
+    private sealed class BenefitFormModel
+    {
+        public Guid Id { get; init; }
+
+        [Required(ErrorMessage = "Benefit Code is required.")]
+        public string? Code { get; set; }
+
+        public string? Country { get; set; }
+        public List<string> Companies { get; set; } = [];
+
+        [Required(ErrorMessage = "Company is required.")]
+        public string? CompanySelection => Companies.Count == 0 ? null : "selected";
+
+        [Required(ErrorMessage = "Short Name is required.")]
+        public string? ShortName { get; set; }
+
+        [Required(ErrorMessage = "Long Name is required.")]
+        public string? LongName { get; set; }
+
+        public BenefitType BenefitType { get; set; } = BenefitType.Cash;
+        public string? Frequency { get; set; }
+        public string EntryType { get; set; } = "Pre Tax";
+        public string? TaxCalculation { get; set; } = "Yes";
+
+        [Required(ErrorMessage = "Tax Calculation is required.")]
+        public string? TaxCalculationSelection => EntryType == "Pre Tax" ? TaxCalculation : "selected";
+
+        public string? Amount { get; set; }
+
+        [Required(ErrorMessage = "Amount is required.")]
+        public string? AmountSelection => EntryType == "Pre Tax" && TaxCalculation == "No" ? Amount : "selected";
+        public string InsuranceContribution { get; set; } = "No";
+        public string? Wellbeing { get; set; }
+        public string? SubWellbeing { get; set; }
+        public string? BenefitUnitGroup { get; set; }
+        public string? BenefitUnit { get; set; }
+        public string? MappingType { get; set; }
+        public string? MappingElement { get; set; }
+        public RecordStatus Status { get; set; } = RecordStatus.Active;
+
+        [Required(ErrorMessage = "Effective Date is required.")]
+        public string? EffectiveDate { get; set; }
+
+        public static BenefitFormModel From(BenefitCatalog? model) => new()
+        {
+            Id = model?.Id ?? Guid.Empty,
+            Code = model?.Code,
+            Country = model?.Country,
+            Companies = model?.Companies.ToList() ?? [],
+            ShortName = model?.ShortName,
+            LongName = model?.LongName,
+            BenefitType = model?.BenefitType ?? BenefitType.Cash,
+            Frequency = model?.Frequency,
+            EntryType = model?.EntryType ?? "Pre Tax",
+            TaxCalculation = model?.TaxCalculation is "Yes" or "No" ? model.TaxCalculation : "Yes",
+            Amount = model?.TaxAmount is "--" ? null : model?.TaxAmount,
+            InsuranceContribution = model?.InsuranceContribution is "Yes" or "No" ? model.InsuranceContribution : "No",
+            Wellbeing = model?.Wellbeing,
+            SubWellbeing = model?.SubWellbeing,
+            BenefitUnitGroup = model?.BenefitUnitGroup,
+            BenefitUnit = model?.BenefitUnit,
+            MappingType = model?.MappingType,
+            MappingElement = model?.MappingElement,
+            Status = model?.Status ?? RecordStatus.Active,
+            EffectiveDate = model?.EffectiveFrom?.ToString("yyyy-MM-dd")
+        };
+
+        public BenefitCatalog ToEntity() => new()
+        {
+            Id = Id,
+            Code = Code?.Trim() ?? string.Empty,
+            Name = ShortName?.Trim() ?? string.Empty,
+            ShortName = ShortName?.Trim(),
+            LongName = LongName?.Trim(),
+            BenefitType = BenefitType,
+            Country = Country,
+            Companies = Companies.ToArray(),
+            Frequency = Frequency,
+            EntryType = EntryType,
+            TaxCalculation = EntryType == "Pre Tax" ? TaxCalculation : "--",
+            TaxAmount = EntryType == "Pre Tax" && TaxCalculation == "No" ? Amount?.Trim() : "--",
+            InsuranceContribution = InsuranceContribution,
+            Wellbeing = Wellbeing,
+            SubWellbeing = SubWellbeing,
+            BenefitUnitGroup = BenefitUnitGroup,
+            BenefitUnit = BenefitUnit,
+            MappingType = MappingType,
+            MappingElement = MappingElement,
+            Status = Status,
+            EffectiveFrom = DateOnly.TryParseExact(EffectiveDate, "yyyy-MM-dd", out var date) ? date : null
+        };
+    }
+}

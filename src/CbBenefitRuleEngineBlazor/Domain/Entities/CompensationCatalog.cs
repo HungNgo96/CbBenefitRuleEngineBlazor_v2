@@ -24,4 +24,6 @@ public sealed class CompensationCatalog
     public string? MappingType { get; init; }
     public IReadOnlyList<string> MappingElements { get; init; } = Array.Empty<string>();
     public RecordStatus Status { get; init; } = RecordStatus.Active;
+    public DateOnly? EffectiveFrom { get; init; }
+    public DateOnly? EffectiveTo { get; init; }
 }

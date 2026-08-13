@@ -11,6 +11,7 @@ public interface ICatalogService
     Task DeleteBenefitAsync(Guid id, CancellationToken cancellationToken);
     Task<PagedResult<CompensationCatalog>> SearchCompensationsAsync(PageQuery query, CancellationToken cancellationToken);
     Task<CompensationCatalog> SaveCompensationAsync(CompensationCatalog item, CancellationToken cancellationToken);
+    Task DeleteCompensationAsync(Guid id, CancellationToken cancellationToken);
     Task<PagedResult<ParameterDefinition>> SearchParametersAsync(PageQuery query, CancellationToken cancellationToken);
     Task<ParameterDefinition> SaveParameterAsync(ParameterDefinition item, CancellationToken cancellationToken);
     Task<PagedResult<ElementMapping>> SearchElementMappingsAsync(PageQuery query, CancellationToken cancellationToken);

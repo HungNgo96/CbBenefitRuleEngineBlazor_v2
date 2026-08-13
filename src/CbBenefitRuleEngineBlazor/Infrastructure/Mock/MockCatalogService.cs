@@ -83,6 +83,17 @@ public sealed class MockCatalogService : ICatalogService
         return Task.FromResult(saved);
     }
 
+    public Task DeleteCompensationAsync(Guid id, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_store.SyncRoot)
+        {
+            _store.Compensations.RemoveAll(item => item.Id == id);
+        }
+
+        return Task.CompletedTask;
+    }
+
     public Task<PagedResult<ParameterDefinition>> SearchParametersAsync(PageQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
@@ -214,7 +225,9 @@ public sealed class MockCatalogService : ICatalogService
         Companies = item.Companies,
         MappingType = item.MappingType,
         MappingElements = item.MappingElements,
-        Status = item.Status
+        Status = item.Status,
+        EffectiveFrom = item.EffectiveFrom,
+        EffectiveTo = item.EffectiveTo
     };
 
     private static ParameterDefinition CopyWithId(ParameterDefinition item, Guid id) => new()
