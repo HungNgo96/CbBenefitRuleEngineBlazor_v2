@@ -68,7 +68,7 @@
     {
         var sequence = 0;
         builder.OpenElement(sequence++, "tr");
-        foreach (var heading in new[] { "Parameter Code", "Parameter Name", "Data Category", "Data Type", "Effective Date", "Status", "Actions" })
+        foreach (var heading in new[] { "Parameter Code", "Parameter Name", "Data Category", "Data Type", "Description", "External Data Source", "Effective Date", "In Use", "Status", "Actions" })
         {
             builder.OpenElement(sequence++, "th");
             builder.AddContent(sequence++, heading);
@@ -84,8 +84,11 @@
         AddCell(builder, ref sequence, item.Code, "code");
         AddCell(builder, ref sequence, item.Name);
         AddCell(builder, ref sequence, FormatCategory(item.DataCategory));
-        AddCell(builder, ref sequence, item.DataCategory == "Boolean" ? "—" : item.DataType.ToString());
+        AddCell(builder, ref sequence, item.DataCategory == "Boolean" ? "—" : item.DataType?.ToString());
+        AddCell(builder, ref sequence, item.Description);
+        AddCell(builder, ref sequence, item.ExternalSource);
         AddCell(builder, ref sequence, item.EffectiveFrom?.ToString("dd/MM/yyyy"));
+        AddCell(builder, ref sequence, item.IsReferenced ? "Referenced" : "Not in use");
         builder.OpenElement(sequence++, "td");
         builder.AddMarkupContent(sequence++, item.Status == RecordStatus.Active
             ? "<span class=\"status-badge success\">Active</span>"

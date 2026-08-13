@@ -135,6 +135,50 @@ public sealed class ConfigurationPageTests
     }
 
     [Fact]
+    public async Task MockCatalogService_RejectsValueParameterWithoutDataType()
+    {
+        var sut = new MockCatalogService(new InMemoryAppStore());
+        var parameter = new ParameterDefinition
+        {
+            Code = "P-NO-TYPE",
+            Name = "Missing type",
+            DataCategory = "Value",
+            EffectiveFrom = new DateOnly(2026, 8, 13)
+        };
+
+        var action = () => sut.SaveParameterAsync(parameter, CancellationToken.None);
+
+        await action.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("*Data Type*");
+    }
+
+    [Fact]
+    public async Task MockCatalogService_NormalizesCaseInsensitiveConfigurationValues()
+    {
+        var sut = new MockCatalogService(new InMemoryAppStore());
+        var parameter = new ParameterDefinition
+        {
+            Code = "P-NORMALIZED",
+            Name = "Normalized",
+            DataCategory = "value",
+            DataType = ParameterDataType.Decimal,
+            EffectiveFrom = new DateOnly(2026, 8, 13)
+        };
+        var mapping = new ElementMappingEntity
+        {
+            CriteriaCode = "NEW-CRITERION",
+            ValueType = "picklist",
+            Picklist = "Danh mục Công ty"
+        };
+
+        var savedParameter = await sut.SaveParameterAsync(parameter, CancellationToken.None);
+        var savedMapping = await sut.SaveElementMappingAsync(mapping, CancellationToken.None);
+
+        savedParameter.DataCategory.Should().Be("Value");
+        savedMapping.ValueType.Should().Be("Picklist");
+    }
+
+    [Fact]
     public async Task MockCatalogService_RejectsDuplicateParameterCode()
     {
         var sut = new MockCatalogService(new InMemoryAppStore());

@@ -113,23 +113,24 @@ public sealed class MockCatalogService : ICatalogService
 
         lock (_store.SyncRoot)
         {
-            ValidateParameter(item);
+            var normalized = NormalizeParameter(item);
+            ValidateParameter(normalized);
             var duplicate = _store.Parameters.FirstOrDefault(parameter =>
-                parameter.Id != item.Id &&
-                string.Equals(parameter.Code.Trim(), item.Code.Trim(), StringComparison.OrdinalIgnoreCase));
+                parameter.Id != normalized.Id &&
+                string.Equals(parameter.Code.Trim(), normalized.Code, StringComparison.OrdinalIgnoreCase));
             if (duplicate is not null)
             {
-                throw new InvalidOperationException($"Parameter Code '{item.Code.Trim()}' already exists.");
+                throw new InvalidOperationException($"Parameter Code '{normalized.Code}' already exists.");
             }
 
-            var existing = _store.Parameters.FirstOrDefault(parameter => parameter.Id == item.Id);
+            var existing = _store.Parameters.FirstOrDefault(parameter => parameter.Id == normalized.Id);
             if (existing is { IsReferenced: true } &&
-                !string.Equals(existing.DataCategory, item.DataCategory, StringComparison.OrdinalIgnoreCase))
+                !string.Equals(existing.DataCategory, normalized.DataCategory, StringComparison.OrdinalIgnoreCase))
             {
                 throw new InvalidOperationException("Data Category cannot be changed because the parameter is referenced.");
             }
 
-            var saved = item.Id == Guid.Empty ? CopyWithId(item, Guid.NewGuid()) : item;
+            var saved = normalized.Id == Guid.Empty ? CopyWithId(normalized, Guid.NewGuid()) : normalized;
             Replace(_store.Parameters, saved);
             return Task.FromResult(saved);
         }
@@ -153,19 +154,72 @@ public sealed class MockCatalogService : ICatalogService
 
         lock (_store.SyncRoot)
         {
-            ValidateElementMapping(item);
+            var normalized = NormalizeElementMapping(item);
+            ValidateElementMapping(normalized);
             var duplicate = _store.ElementMappings.FirstOrDefault(mapping =>
-                mapping.Id != item.Id &&
-                string.Equals(mapping.CriteriaCode.Trim(), item.CriteriaCode.Trim(), StringComparison.OrdinalIgnoreCase));
+                mapping.Id != normalized.Id &&
+                string.Equals(mapping.CriteriaCode.Trim(), normalized.CriteriaCode, StringComparison.OrdinalIgnoreCase));
             if (duplicate is not null)
             {
-                throw new InvalidOperationException($"Element Mapping for criterion '{item.CriteriaCode.Trim()}' already exists.");
+                throw new InvalidOperationException($"Element Mapping for criterion '{normalized.CriteriaCode}' already exists.");
             }
 
-            var saved = item.Id == Guid.Empty ? CopyWithId(item, Guid.NewGuid()) : item;
+            var saved = normalized.Id == Guid.Empty ? CopyWithId(normalized, Guid.NewGuid()) : normalized;
             Replace(_store.ElementMappings, saved);
             return Task.FromResult(saved);
         }
+    }
+
+    private static ParameterDefinition NormalizeParameter(ParameterDefinition item) => new()
+    {
+        Id = item.Id,
+        Code = item.Code.Trim(),
+        Name = item.Name.Trim(),
+        Description = item.Description?.Trim(),
+        ExternalSource = item.ExternalSource?.Trim(),
+        EffectiveFrom = item.EffectiveFrom,
+        DataCategory = NormalizeCategory(item.DataCategory),
+        DataType = item.DataType,
+        IsReferenced = item.IsReferenced,
+        Status = item.Status
+    };
+
+    private static ElementMapping NormalizeElementMapping(ElementMapping item)
+    {
+        var rawValueType = item.ValueType?.Trim();
+        var valueType = rawValueType switch
+        {
+            var value when string.Equals(value, "Picklist", StringComparison.OrdinalIgnoreCase) => "Picklist",
+            var value when string.Equals(value, "ModuleCategory", StringComparison.OrdinalIgnoreCase) ||
+                          string.Equals(value, "FunctionScreen", StringComparison.OrdinalIgnoreCase) => "ModuleCategory",
+            var value when string.Equals(value, "Value", StringComparison.OrdinalIgnoreCase) ||
+                          string.Equals(value, "FreeInput", StringComparison.OrdinalIgnoreCase) => "Value",
+            var value => value
+        };
+
+        return new ElementMapping
+        {
+            Id = item.Id,
+            CriteriaCode = item.CriteriaCode.Trim(),
+            CriteriaName = item.CriteriaName?.Trim(),
+            ValueType = valueType,
+            Picklist = valueType == "Picklist" ? item.Picklist?.Trim() : null,
+            Module = valueType == "ModuleCategory" ? item.Module?.Trim() : null,
+            Function = valueType == "ModuleCategory" ? item.Function?.Trim() : null,
+            FreeInputDataType = valueType == "Value" ? item.FreeInputDataType : null,
+            Note = item.Note?.Trim(),
+            Status = item.Status
+        };
+    }
+
+    private static string? NormalizeCategory(string? category)
+    {
+        var value = category?.Trim();
+        if (string.Equals(value, "Boolean", StringComparison.OrdinalIgnoreCase))
+            return "Boolean";
+        if (string.Equals(value, "Value", StringComparison.OrdinalIgnoreCase))
+            return "Value";
+        return value;
     }
 
     private static void ValidateParameter(ParameterDefinition item)
@@ -181,6 +235,9 @@ public sealed class MockCatalogService : ICatalogService
             throw new InvalidOperationException("Data Category must be Boolean or Value.");
         if (item.EffectiveFrom is null)
             throw new InvalidOperationException("Effective Date is required.");
+
+        if (item.DataType is null)
+            throw new InvalidOperationException("Data Type is required.");
 
         if (string.Equals(item.DataCategory, "Boolean", StringComparison.OrdinalIgnoreCase) &&
             item.DataType != ParameterDataType.Boolean)

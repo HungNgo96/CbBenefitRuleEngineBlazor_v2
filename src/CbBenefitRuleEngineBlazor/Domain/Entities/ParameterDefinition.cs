@@ -11,7 +11,7 @@ public sealed class ParameterDefinition
     public string? ExternalSource { get; init; }
     public DateOnly? EffectiveFrom { get; init; }
     public string? DataCategory { get; init; }
-    public ParameterDataType DataType { get; init; }
+    public ParameterDataType? DataType { get; init; }
     public bool IsReferenced { get; init; }
     public RecordStatus Status { get; init; } = RecordStatus.Active;
 }
