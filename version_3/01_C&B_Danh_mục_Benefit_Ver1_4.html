@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Benefit - PeopleX C&amp;B (Prototype)</title>
+<style>
+  :root{
+    --blue:#0968D2;
+    --blue-dark:#0857B3;
+    --blue-bg:#EAF2FE;
+    --border:#DFE3E8;
+    --border-soft:#EEF0F2;
+    --text:rgba(0,0,0,.85);
+    --text-secondary:#6B7280;
+    --text-muted:#8A94A6;
+    --radius-lg:12px;
+    --radius-md:8px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:'Inter',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    font-size:14px;
+    color:var(--text);
+    background:#fff;
+  }
+  button{font-family:inherit;}
+  svg{display:block;}
+
+  /* ---------- layout ---------- */
+  .app-shell{display:flex;flex-direction:column;height:100vh;}
+  .topbar{
+    height:64px;flex-shrink:0;background:var(--blue);
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 24px;color:#fff;
+  }
+  .topbar-logo{width:120px;height:24px;background:rgba(255,255,255,.35);border-radius:4px;}
+  .topbar-right{display:flex;align-items:center;gap:18px;}
+  .topbar-icon{width:20px;height:20px;color:#fff;opacity:.9;cursor:pointer;position:relative;}
+  .avatar{
+    width:32px;height:32px;border-radius:50%;background:#12B76A;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:13px;color:#fff;
+  }
+
+  .body-row{flex:1;display:flex;min-height:0;}
+
+  /* ---------- sidebar ---------- */
+  .sidebar{
+    width:250px;flex-shrink:0;border-right:1px solid var(--border);
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  .sidebar-app{
+    padding:16px 20px;display:flex;align-items:center;gap:10px;
+    border-bottom:1px solid var(--border);flex-shrink:0;
+  }
+  .sidebar-app .dots{color:var(--text-muted);}
+  .sidebar-app .module-icon{
+    width:26px;height:26px;border-radius:6px;background:var(--blue-bg);
+    display:flex;align-items:center;justify-content:center;color:var(--blue);
+  }
+  .sidebar-app b{font-size:15px;}
+  .sidebar-menu{flex:1;overflow-y:auto;padding:10px 8px;}
+  .menu-group-title{
+    display:flex;align-items:center;gap:10px;padding:10px 10px;
+    border-radius:var(--radius-md);cursor:pointer;font-weight:600;font-size:14px;
+    color:var(--text);user-select:none;
+  }
+  .menu-group-title:hover{background:#F7F8FA;}
+  .menu-group.expanded>.menu-group-title{background:#F0F1F3;}
+  .menu-group-title .chevron{margin-left:auto;width:14px;height:14px;color:var(--text-muted);transition:transform .15s;}
+  .menu-group.expanded .menu-group-title .chevron{transform:rotate(180deg);}
+  .menu-group-title .grp-icon{width:16px;height:16px;flex-shrink:0;}
+  .menu-sub{display:none;padding:2px 0 6px 0;}
+  .menu-group.expanded .menu-sub{display:block;}
+  .menu-sub-item{
+    display:flex;align-items:center;gap:8px;padding:9px 10px 9px 38px;
+    border-radius:var(--radius-md);color:var(--text);cursor:pointer;font-size:14px;
+  }
+  .menu-sub-item:hover{background:#F7F8FA;}
+  .menu-sub-item.active{color:var(--blue);font-weight:600;position:relative;}
+  .menu-sub-item.active::before{
+    content:"";position:absolute;left:20px;width:5px;height:5px;border-radius:50%;background:var(--blue);
+  }
+  .sidebar-footer{
+    flex-shrink:0;border-top:1px solid var(--border);padding:10px 16px;
+    display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text-muted);
+  }
+
+  /* ---------- main ---------- */
+  .main{flex:1;overflow-y:auto;padding:24px 32px 60px;min-width:0;}
+
+  .breadcrumb{font-size:13px;color:var(--text-secondary);margin-bottom:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .breadcrumb a{color:var(--blue);text-decoration:none;cursor:pointer;}
+  .breadcrumb .sep{color:#C4CAD3;}
+
+  .page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:16px;flex-wrap:wrap;}
+  h1{font-size:23px;font-weight:700;margin:0;line-height:1.3;}
+
+  .btn{border-radius:var(--radius-md);padding:10px 18px;font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border:1px solid transparent;white-space:nowrap;}
+  .btn-primary{background:var(--blue);color:#fff;}
+  .btn-primary:hover{background:var(--blue-dark);}
+  .btn-outline{background:#fff;border-color:var(--border);color:var(--text);}
+  .btn-outline:hover{background:#F7F8FA;}
+  .btn-outline-blue{background:#fff;border-color:var(--blue);color:var(--blue);}
+  .btn-outline-blue:hover{background:var(--blue-bg);}
+  .btn svg{width:15px;height:15px;}
+
+  .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap;}
+  .search-box{
+    display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:var(--radius-md);
+    padding:8px 12px;width:300px;color:var(--text-muted);
+  }
+  .search-box svg{width:16px;height:16px;flex-shrink:0;}
+  .search-box input{border:none;outline:none;font-size:14px;width:100%;color:var(--text);font-family:inherit;}
+  .toolbar-left{display:flex;align-items:center;gap:10px;}
+  .toolbar-right{display:flex;align-items:center;gap:8px;}
+  .icon-btn{
+    width:36px;height:36px;display:flex;align-items:center;justify-content:center;
+    border:1px solid var(--border);border-radius:var(--radius-md);background:#fff;cursor:pointer;color:#4B5563;
+  }
+  .icon-btn:hover{background:#F7F8FA;}
+  .icon-btn svg{width:16px;height:16px;}
+
+  .table-wrap{border:1px solid var(--border-soft);border-radius:var(--radius-lg);overflow:auto;}
+  table.data-table{width:100%;border-collapse:collapse;font-size:14px;min-width:2120px;}
+  .data-table thead th{
+    text-align:left;font-weight:600;padding:13px 16px;border-bottom:1px solid var(--border);
+    white-space:nowrap;color:#1C232E;background:#fff;
+  }
+  .data-table thead th .th-flex{display:flex;align-items:center;gap:6px;}
+  .data-table thead th svg{width:11px;height:11px;color:var(--text-muted);}
+  .data-table tbody td{padding:13px 16px;border-bottom:1px solid var(--border-soft);color:var(--text);}
+  .data-table tbody tr:last-child td{border-bottom:none;}
+  .data-table tbody tr:hover td{background:#FAFBFC;}
+  .link{color:var(--blue);cursor:pointer;}
+  .link:hover{text-decoration:underline;}
+  .cell-muted{color:var(--text-muted);}
+
+  .badge{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;}
+  .badge-gray{background:#F0F1F3;color:#55606B;}
+  .badge-green{background:#E6F7EE;color:#1A7F4B;}
+
+  .pagination{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-size:13px;color:var(--text-secondary);flex-wrap:wrap;gap:10px;}
+  .pg-select{border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-family:inherit;font-size:13px;color:var(--text);background:#fff;}
+  .pg-pages{display:flex;align-items:center;gap:6px;}
+  .page-btn{
+    min-width:30px;height:30px;padding:0 6px;border:1px solid var(--border);border-radius:6px;
+    display:flex;align-items:center;justify-content:center;background:#fff;cursor:pointer;color:var(--text-secondary);
+  }
+  .page-btn:hover{background:#F7F8FA;}
+  .page-btn.active{border-color:var(--blue);color:var(--blue);font-weight:700;}
+  .page-btn svg{width:14px;height:14px;}
+  .pg-goto{display:flex;align-items:center;gap:6px;}
+  .pg-goto input{width:44px;border:1px solid var(--border);border-radius:6px;padding:5px 6px;text-align:center;font-family:inherit;}
+
+  /* ---------- modal ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(16,20,26,.45);display:none;align-items:center;justify-content:center;z-index:200;padding:20px;}
+  .overlay.show{display:flex;}
+  .modal{background:#fff;border-radius:var(--radius-lg);width:720px;max-width:100%;box-shadow:0 24px 60px rgba(0,0,0,.28);max-height:92vh;display:flex;flex-direction:column;}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:22px 26px;border-bottom:1px solid var(--border-soft);flex-shrink:0;}
+  .modal-head h2{font-size:18px;font-weight:700;margin:0;}
+  .modal-close{width:30px;height:30px;border-radius:6px;border:none;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-secondary);}
+  .modal-close:hover{background:#F0F1F3;}
+  .modal-close svg{width:18px;height:18px;}
+  .modal-body{padding:22px 26px;overflow-y:auto;}
+  .modal-foot{padding:16px 26px;border-top:1px solid var(--border-soft);display:flex;justify-content:flex-end;gap:10px;flex-shrink:0;}
+
+  .field{margin-bottom:18px;}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text);}
+  .field label .req{color:#D0342C;}
+  .field select,.field input[type="text"],.field input[type="date"],.field textarea{
+    width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-md);
+    font-size:14px;font-family:inherit;color:var(--text);background:#fff;
+  }
+  .field textarea{resize:vertical;min-height:78px;}
+  .field-with-icon{position:relative;}
+  .field-with-icon input{padding-right:40px;}
+  .field-icon-btn{
+    position:absolute;right:1px;top:1px;bottom:1px;width:38px;display:flex;align-items:center;justify-content:center;
+    background:transparent;border:none;border-left:1px solid var(--border);color:var(--text-muted);cursor:pointer;
+  }
+  .field-icon-btn svg{width:15px;height:15px;}
+  .subgrid-2{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;}
+  .field-box{background:#F7F8FA;border-radius:var(--radius-md);padding:14px 16px 4px;margin-bottom:18px;}
+  .field-box-label{font-size:13px;font-weight:600;margin-bottom:10px;color:var(--text);}
+  .field-box .field:first-of-type{margin-top:16px;}
+
+  /* --- standing fix #1: combobox placeholder must read as muted hint --- */
+  .field select{color:var(--text-muted);}
+  .field select.has-value{color:var(--text);}
+  .field select:disabled{background:#F7F8FA;cursor:not-allowed;}
+
+  /* --- standing fix #2: balanced radio spacing/alignment --- */
+  .radio-group{display:flex;align-items:center;gap:28px;padding-top:4px;}
+  .radio-option{display:flex;align-items:center;gap:9px;font-size:14px;line-height:16px;color:var(--text);cursor:pointer;user-select:none;}
+  .radio-option input{width:16px;height:16px;accent-color:var(--blue);cursor:pointer;margin:0;flex-shrink:0;}
+
+  /* --- multi-select (Company) --- */
+  .multiselect{position:relative;}
+  .multiselect-control{
+    width:100%;min-height:44px;padding:7px 38px 7px 10px;border:1px solid var(--border);border-radius:var(--radius-md);
+    background:#fff;display:flex;align-items:center;flex-wrap:wrap;gap:6px;cursor:pointer;
+  }
+  .multiselect.open .multiselect-control{border-color:var(--blue);}
+  .multiselect-placeholder{color:var(--text-muted);}
+  .ms-chevron{position:absolute;right:12px;top:14px;width:16px;height:16px;color:var(--text-muted);pointer-events:none;transition:transform .15s;}
+  .multiselect.open .ms-chevron{transform:rotate(180deg);}
+  .ms-chip{display:inline-flex;align-items:center;gap:5px;background:var(--blue-bg);color:var(--blue);border-radius:6px;padding:4px 8px;font-size:12.5px;font-weight:700;}
+  .ms-chip button{border:none;background:transparent;padding:0;display:flex;color:var(--blue);cursor:pointer;}
+  .ms-chip svg{width:11px;height:11px;}
+  .multiselect-panel{
+    display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid var(--border);
+    border-radius:var(--radius-md);box-shadow:0 10px 24px rgba(16,20,26,.14);z-index:20;max-height:220px;overflow-y:auto;padding:6px;
+  }
+  .multiselect.open .multiselect-panel{display:block;}
+  .multiselect-option{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:6px;cursor:pointer;font-size:14px;color:var(--text);user-select:none;}
+  .multiselect-option:hover{background:#F7F8FA;}
+  .multiselect-option input{width:16px;height:16px;accent-color:var(--blue);cursor:pointer;margin:0;flex-shrink:0;}
+  .multiselect-control.disabled{background:#F7F8FA;cursor:not-allowed;pointer-events:none;color:var(--text-muted);}
+
+  .toast{
+    position:fixed;bottom:24px;right:24px;background:#1C232E;color:#fff;padding:14px 18px;border-radius:10px;
+    font-size:13.5px;box-shadow:0 12px 30px rgba(0,0,0,.25);display:flex;align-items:center;gap:10px;z-index:300;
+    opacity:0;transform:translateY(12px);transition:all .25s ease;pointer-events:none;
+  }
+  .toast.show{opacity:1;transform:translateY(0);}
+  .toast svg{width:16px;height:16px;color:#4ADE80;flex-shrink:0;}
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- ============ TOP BAR ============ -->
+  <div class="topbar">
+    <div class="topbar-logo"></div>
+    <div class="topbar-right">
+      <svg class="topbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <svg class="topbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/><path d="m9 16 2 2 4-4"/></svg>
+      <div class="avatar">SH</div>
+    </div>
+  </div>
+
+  <div class="body-row">
+
+    <!-- ============ SIDEBAR ============ -->
+    <div class="sidebar">
+      <div class="sidebar-app">
+        <svg class="dots" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>
+        <div class="module-icon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>
+        </div>
+        <b>C&amp;B</b>
+      </div>
+
+      <div class="sidebar-menu">
+        <div class="menu-group expanded" data-group>
+          <div class="menu-group-title" onclick="toggleGroup(this)">
+            <svg class="grp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            C&amp;B Configuration
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div class="menu-sub">
+            <div class="menu-sub-item active">Benefit</div>
+            <div class="menu-sub-item">Compensation</div>
+            <div class="menu-sub-item">Benefit Rule</div>
+            <div class="menu-sub-item">Benefit Assignment Schedule</div>
+          </div>
+        </div>
+
+        <div class="menu-group" data-group>
+          <div class="menu-group-title" onclick="toggleGroup(this)">
+            <svg class="grp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2"/><path d="M19 8v4M17 10h4"/></svg>
+            Employee Benefit
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div class="menu-sub">
+            <div class="menu-sub-item">Employee Benefit</div>
+            <div class="menu-sub-item">Employee Total Reward</div>
+          </div>
+        </div>
+
+        <div class="menu-group" data-group>
+          <div class="menu-group-title" onclick="toggleGroup(this)">
+            <svg class="grp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+            Benefit Administration
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div class="menu-sub">
+            <div class="menu-sub-item">Benefit Management</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <span>© 2026, Copyright by FPT</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+      </div>
+    </div>
+
+    <!-- ============ MAIN ============ -->
+    <div class="main">
+      <div class="breadcrumb">
+        <a>C&amp;B</a><span class="sep">›</span><a>C&amp;B Configuration</a><span class="sep">›</span><span>Benefit</span>
+      </div>
+      <div class="page-header">
+        <h1>Benefit</h1>
+        <button class="btn btn-primary" onclick="openModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          Create
+        </button>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="search-input" placeholder="Search benefit code, short name, long name..." oninput="renderBenefits(this.value)">
+          </div>
+          <div class="icon-btn" title="Filter">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3Z"/></svg>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <div class="icon-btn" title="Export Excel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+          </div>
+          <div class="icon-btn" title="Column settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width:36px"><input type="checkbox"></th>
+              <th><div class="th-flex">Benefit Code<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Country<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Company<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Short Name<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Long Name<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Frequency<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Cash/Non-cash<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Entry Type<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Insurance Contribution<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Wellbeing Factor<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Sub-Wellbeing<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Benefit Unit Group<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Benefit Unit<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Mapping<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Status<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+            </tr>
+          </thead>
+          <tbody id="benefit-tbody">
+            <!-- rows injected by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <div style="display:flex;align-items:center;gap:8px;">
+          Rows Per Page:
+          <select class="pg-select"><option>25</option><option>50</option></select>
+        </div>
+        <div id="list-count">1 - 12 of 12</div>
+        <div class="pg-pages">
+          <div class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></svg></div>
+          <div class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></div>
+          <div class="page-btn active">1</div>
+          <div class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></div>
+          <div class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m13 17 5-5-5-5M6 17l5-5-5-5"/></svg></div>
+        </div>
+        <div class="pg-goto">Go to <input type="text" value="1"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ADD NEW BENEFIT MODAL ============ -->
+<div class="overlay" id="modal-overlay" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Add New Benefit</h2>
+      <button class="modal-close" onclick="closeModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+
+      <div class="subgrid-2">
+        <div class="field">
+          <label>Benefit Code <span class="req">*</span></label>
+          <input type="text" id="f-code" placeholder="Enter Benefit Code">
+        </div>
+        <div class="field">
+          <label>Country</label>
+          <select id="f-country">
+            <option value="" disabled selected hidden>Select Country</option>
+            <option>Việt Nam</option>
+            <option>Nhật Bản</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="subgrid-2">
+        <div class="field">
+          <label>Company <span class="req">*</span></label>
+          <div class="multiselect" id="f-company-wrap">
+            <div class="multiselect-control" id="f-company-control" onclick="toggleMultiselect(this)">
+              <span id="f-company-display"><span class="multiselect-placeholder">Select Company</span></span>
+            </div>
+            <svg class="ms-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+            <div class="multiselect-panel" id="f-company-panel">
+              <label class="multiselect-option"><input type="checkbox" value="FPT" onchange="syncMultiselect('f-company')">FPT</label>
+              <label class="multiselect-option"><input type="checkbox" value="FPT IS" onchange="syncMultiselect('f-company')">FPT IS</label>
+              <label class="multiselect-option"><input type="checkbox" value="FSOFT" onchange="syncMultiselect('f-company')">FSOFT</label>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Short Name <span class="req">*</span></label>
+          <div class="field-with-icon">
+            <input type="text" id="f-shortname" placeholder="Enter Short Name">
+            <button class="field-icon-btn" title="Multi-language">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Long Name <span class="req">*</span></label>
+        <div class="field-with-icon">
+          <input type="text" id="f-longname" placeholder="Enter Long Name">
+          <button class="field-icon-btn" title="Multi-language">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="subgrid-2">
+        <div class="field">
+          <label>Frequency</label>
+          <select id="f-frequency">
+            <option value="" disabled selected hidden>Select Frequency</option>
+            <option>Tuần</option>
+            <option>Tháng</option>
+            <option>Quý</option>
+            <option>Năm</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Cash/Non-cash</label>
+          <select id="f-cashtype">
+            <option value="" disabled selected hidden>Select Type</option>
+            <option>Cash</option>
+            <option>Non-Cash</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-box">
+        <div class="field-box-label">Entry Type</div>
+        <div class="radio-group">
+          <label class="radio-option"><input type="radio" name="entrytype" value="Pre Tax" checked onchange="onEntryTypeChange()">Pre Tax</label>
+          <label class="radio-option"><input type="radio" name="entrytype" value="Post Tax" onchange="onEntryTypeChange()">Post Tax</label>
+        </div>
+
+        <div class="field" id="taxcalc-field" style="margin-top:16px;">
+          <label>Tax Calculation <span class="req">*</span></label>
+          <div class="radio-group">
+            <label class="radio-option"><input type="radio" name="taxcalc" value="Yes" checked onchange="onTaxCalcChange()">Yes</label>
+            <label class="radio-option"><input type="radio" name="taxcalc" value="No" onchange="onTaxCalcChange()">No</label>
+          </div>
+        </div>
+
+        <div class="field" id="taxamount-field" style="display:none;">
+          <label>Amount <span class="req">*</span></label>
+          <input type="text" id="f-taxamount" placeholder="Enter the non-taxable limit amount">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Insurance Contribution</label>
+        <div class="radio-group">
+          <label class="radio-option"><input type="radio" name="insurancecontrib" value="Yes">Yes</label>
+          <label class="radio-option"><input type="radio" name="insurancecontrib" value="No" checked>No</label>
+        </div>
+      </div>
+
+      <div class="subgrid-2">
+        <div class="field">
+          <label>Wellbeing Factor</label>
+          <select id="f-wellbeing">
+            <option value="" disabled selected hidden>Select Wellbeing Factor</option>
+            <option>Body</option>
+            <option>Financial</option>
+            <option>Mind và Spirit</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Sub - Wellbeing</label>
+          <select id="f-subwellbeing">
+            <option value="" disabled selected hidden>Select Sub - Wellbeing</option>
+            <option>Physical</option>
+            <option>Environmental</option>
+            <option>Financial</option>
+            <option>Family</option>
+            <option>Social</option>
+            <option>Occupational</option>
+            <option>Intellectual</option>
+            <option>Emotional</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="subgrid-2">
+        <div class="field">
+          <label>Benefit Unit Group</label>
+          <select id="f-bugroup" onchange="onBenefitUnitGroupChange()">
+            <option value="" disabled selected hidden>Select Benefit Unit Group</option>
+            <option>Currency</option>
+            <option>Quantity</option>
+            <option>Time</option>
+            <option>Frequency</option>
+            <option>Transportation</option>
+            <option>Data</option>
+            <option>Service</option>
+            <option>Food</option>
+            <option>Financial</option>
+            <option>People</option>
+            <option>Misc</option>
+            <option>Boolean</option>
+            <option>Unlimited</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Benefit Unit</label>
+          <select id="f-bunit" disabled>
+            <option value="" disabled selected hidden>Select Benefit Unit</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-box">
+        <div class="field-box-label">Mapping</div>
+        <div class="subgrid-2">
+          <div class="field">
+            <label>Type</label>
+            <select id="f-mapping-type" onchange="onMappingTypeChange()">
+              <option value="" disabled selected hidden>Select Type</option>
+              <option value="Allowance">Allowance</option>
+              <option value="Earning">Earning</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Element</label>
+            <div class="multiselect" id="f-mapping-element-wrap">
+              <div class="multiselect-control disabled" id="f-mapping-element-control" onclick="toggleMultiselect(this)">
+                <span id="f-mapping-element-display"><span class="multiselect-placeholder">Select Element</span></span>
+              </div>
+              <svg class="ms-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+              <div class="multiselect-panel" id="f-mapping-element-panel"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="subgrid-2">
+        <div class="field">
+          <label>Effective Date <span class="req">*</span></label>
+          <div class="field-with-icon">
+            <input type="text" id="f-effdate" value="29/07/2026" placeholder="dd/mm/yyyy">
+            <button class="field-icon-btn" title="Pick date">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Status</label>
+          <div class="radio-group">
+            <label class="radio-option"><input type="radio" name="status" value="Active" checked>Active</label>
+            <label class="radio-option"><input type="radio" name="status" value="Inactive">Inactive</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Note</label>
+        <textarea id="f-note" placeholder="Enter Note"></textarea>
+      </div>
+
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-outline-blue" onclick="saveBenefit(true)">Save &amp; Add New</button>
+      <button class="btn btn-primary" onclick="saveBenefit(false)">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TOAST ============ -->
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10-3-3"/></svg>
+  <span id="toast-text">Saved</span>
+</div>
+
+<script>
+/* ---------------- sidebar ---------------- */
+function toggleGroup(el){
+  el.parentElement.classList.toggle('expanded');
+}
+
+/* ---------------- sample data ---------------- */
+const MAPPING_ELEMENT_MAP = {
+  'Allowance': ['Phụ cấp ăn trưa','Phụ cấp xăng xe','Phụ cấp điện thoại','Phụ cấp nhà ở','Phụ cấp độc hại','Phụ cấp bảo hiểm sức khỏe','Phụ cấp bảo hiểm nhân thọ','Phụ cấp khám sức khỏe','Phụ cấp tư vấn tâm lý','Phụ cấp gym','Phụ cấp nuôi con nhỏ','Phụ cấp di chuyển xanh','Phụ cấp khác'],
+  'Earning': ['Thưởng hiệu suất','Thưởng KPI','Lương làm thêm giờ','Thưởng lễ, Tết','Trợ cấp học phí con','Hỗ trợ điện thoại 1','Hỗ trợ điện thoại 2']
+};
+
+const BENEFIT_UNIT_MAP = {
+  'Currency': ['VND','USD','JPY'],
+  'Quantity': ['Cái (Each)','Chiếc','Bộ (Set)','Đôi (Pair)','Gói (Pack)','Hộp (Box)','Chai (Bottle)','Lon (Can)','Thẻ (Card)','Thiết bị (Device)'],
+  'Time': ['Giờ (Hour)','Ngày (Day)','Tuần (Week)','Tháng (Month)','Năm (Year)'],
+  'Frequency': ['Lần (Time/Occurrence)','Đợt (Batch/Occurrence)'],
+  'Transportation': ['Km','Chuyến (Trip)','Vé (Ticket)'],
+  'Data': ['KB','MB','GB','TB','Phút (Minute)','Tin nhắn (SMS)'],
+  'Service': ['Gói dịch vụ (Package)','Gói thành viên (Membership)','Đăng ký (Subscription)','Giấy phép (License)','Khóa học (Course)','Buổi (Session)'],
+  'Food': ['Suất (Meal)','Voucher','Coupon'],
+  'Financial': ['%','Tháng lương (Month Salary)','Cổ phiếu (Share)','Quyền chọn (Stock Option)','Điểm thưởng (Point)'],
+  'People': ['Người (Person)','Người phụ thuộc (Dependent)'],
+  'Misc': ['Phần quà (Gift)','Mục (Item)'],
+  'Boolean': ['Có','Không'],
+  'Unlimited': ['Không giới hạn']
+};
+
+let benefits = [
+  {code:'HIS001', short:'BH sức khỏe', long:'Bảo hiểm sức khỏe toàn diện', country:'Việt Nam', company:['FPT'], cashType:'Non-Cash', frequency:'Năm', entryType:'Pre Tax', taxCalculation:'No', taxAmount:'4,000,000', insuranceContribution:'No', wellbeing:'Body', subWellbeing:'Physical', mappingType:'Allowance', mappingElement:'Phụ cấp bảo hiểm sức khỏe', benefitUnitGroup:'Currency', benefitUnit:'VND', status:'Active'},
+  {code:'GYM001', short:'Gym Membership', long:'Hỗ trợ hội viên phòng gym', country:'Việt Nam', company:['FPT IS'], cashType:'Cash', frequency:'Tháng', entryType:'Post Tax', taxCalculation:'--', taxAmount:'--', insuranceContribution:'Yes', wellbeing:'Body', subWellbeing:'Physical', mappingType:'Allowance', mappingElement:'Phụ cấp gym', benefitUnitGroup:'Currency', benefitUnit:'VND', status:'Active'},
+  {code:'LIFE001', short:'BH nhân thọ', long:'Bảo hiểm nhân thọ cho nhân viên', country:'Việt Nam', company:['FPT'], cashType:'Non-Cash', frequency:'Năm', entryType:'Pre Tax', taxCalculation:'No', taxAmount:'4,000,000', insuranceContribution:'No', wellbeing:'Financial', subWellbeing:'Financial', mappingType:'Allowance', mappingElement:'Phụ cấp bảo hiểm nhân thọ', benefitUnitGroup:'Currency', benefitUnit:'VND', status:'Active'},
+  {code:'MED001', short:'Khám sức khỏe', long:'Khám sức khỏe định kỳ hàng năm', country:'Việt Nam', company:['FSOFT'], cashType:'Non-Cash', frequency:'Năm', entryType:'Pre Tax', taxCalculation:'Yes', taxAmount:'--', insuranceContribution:'No', wellbeing:'Body', subWellbeing:'Physical', mappingType:'Allowance', mappingElement:'Phụ cấp khám sức khỏe', benefitUnitGroup:'Frequency', benefitUnit:'Lần (Time/Occurrence)', status:'Active'},
+  {code:'MIND001', short:'Tư vấn tâm lý', long:'Chương trình tư vấn tâm lý EAP', country:'Nhật Bản', company:['FPT'], cashType:'Non-Cash', frequency:'Quý', entryType:'Pre Tax', taxCalculation:'Yes', taxAmount:'--', insuranceContribution:'No', wellbeing:'Mind và Spirit', subWellbeing:'Emotional', mappingType:'Allowance', mappingElement:'Phụ cấp tư vấn tâm lý', benefitUnitGroup:'Service', benefitUnit:'Buổi (Session)', status:'Active'},
+  {code:'EDU001', short:'Học phí con', long:'Hỗ trợ học phí cho con nhân viên', country:'Việt Nam', company:['FPT','FPT IS','FSOFT'], cashType:'Cash', frequency:'Năm', entryType:'Post Tax', taxCalculation:'--', taxAmount:'--', insuranceContribution:'No', wellbeing:'Financial', subWellbeing:'Family', mappingType:'Earning', mappingElement:'Trợ cấp học phí con', benefitUnitGroup:'Currency', benefitUnit:'VND', status:'Active'},
+  {code:'TRANS001', short:'Trợ cấp xăng xe', long:'Trợ cấp xăng xe đi lại hàng tháng', country:'Việt Nam', company:['FPT IS'], cashType:'Cash', frequency:'Tháng', entryType:'Post Tax', taxCalculation:'--', taxAmount:'--', insuranceContribution:'Yes', wellbeing:'Financial', subWellbeing:'Financial', mappingType:'Allowance', mappingElement:'Phụ cấp xăng xe', benefitUnitGroup:'Currency', benefitUnit:'VND', status:'Active'},
+  {code:'TEAM001', short:'Team building', long:'Chi phí team building phòng ban', country:'Việt Nam', company:['FSOFT'], cashType:'Cash', frequency:'Quý', entryType:'Post Tax', taxCalculation:'--', taxAmount:'--', insuranceContribution:'No', wellbeing:'Mind và Spirit', subWellbeing:'Social', mappingType:'Allowance', mappingElement:'Phụ cấp khác', benefitUnitGroup:'Currency', benefitUnit:'VND', status:'Active'},
+  {code:'RETIRE001', short:'Quỹ hưu trí', long:'Đóng góp quỹ hưu trí tự nguyện', country:'Nhật Bản', company:['FPT'], cashType:'Non-Cash', frequency:'Năm', entryType:'Pre Tax', taxCalculation:'No', taxAmount:'1,000,000', insuranceContribution:'No', wellbeing:'Financial', subWellbeing:'Financial', mappingType:'Earning', mappingElement:'Đóng góp quỹ hưu trí', benefitUnitGroup:'Currency', benefitUnit:'VND', status:'Inactive'},
+  {code:'WELL001', short:'Wellness Day', long:'Ngày nghỉ chăm sóc sức khỏe tinh thần', country:'Việt Nam', company:['FPT'], cashType:'Non-Cash', frequency:'Năm', entryType:'Pre Tax', taxCalculation:'Yes', taxAmount:'--', insuranceContribution:'No', wellbeing:'Mind và Spirit', subWellbeing:'Emotional', mappingType:'Allowance', mappingElement:'Phụ cấp khác', benefitUnitGroup:'Time', benefitUnit:'Ngày (Day)', status:'Active'},
+  {code:'CHILD001', short:'Trợ cấp nuôi con', long:'Trợ cấp nuôi con nhỏ dưới 6 tuổi', country:'Việt Nam', company:['FSOFT'], cashType:'Cash', frequency:'Tháng', entryType:'Post Tax', taxCalculation:'--', taxAmount:'--', insuranceContribution:'Yes', wellbeing:'Financial', subWellbeing:'Family', mappingType:'Allowance', mappingElement:'Phụ cấp nuôi con nhỏ', benefitUnitGroup:'Currency', benefitUnit:'VND', status:'Active'},
+  {code:'ENV001', short:'Green Commute', long:'Hỗ trợ phương tiện di chuyển xanh', country:'Nhật Bản', company:['FPT IS'], cashType:'Cash', frequency:'Quý', entryType:'Post Tax', taxCalculation:'--', taxAmount:'--', insuranceContribution:'No', wellbeing:'Body', subWellbeing:'Environmental', mappingType:'Allowance', mappingElement:'Phụ cấp di chuyển xanh', benefitUnitGroup:'Currency', benefitUnit:'VND', status:'Inactive'}
+];
+
+/* ---------------- render ---------------- */
+function badge(status){
+  return status === 'Active'
+    ? '<span class="badge badge-green">Active</span>'
+    : '<span class="badge badge-gray">Inactive</span>';
+}
+function yesNoBadge(val){
+  return val === 'Yes'
+    ? '<span class="badge badge-green">Yes</span>'
+    : '<span class="badge badge-gray">No</span>';
+}
+function renderBenefits(filter){
+  filter = (filter || '').trim().toLowerCase();
+  const rows = benefits.filter(b =>
+    !filter ||
+    b.code.toLowerCase().includes(filter) ||
+    b.short.toLowerCase().includes(filter) ||
+    b.long.toLowerCase().includes(filter) ||
+    b.company.join(', ').toLowerCase().includes(filter)
+  );
+  document.getElementById('benefit-tbody').innerHTML = rows.map(b => `
+    <tr>
+      <td><input type="checkbox"></td>
+      <td><span class="link">${b.code}</span></td>
+      <td>${b.country}</td>
+      <td>${b.company.join(', ')}</td>
+      <td>${b.short}</td>
+      <td>${b.long}</td>
+      <td>${b.frequency}</td>
+      <td>${b.cashType}</td>
+      <td>${b.entryType}</td>
+      <td>${yesNoBadge(b.insuranceContribution)}</td>
+      <td>${b.wellbeing}</td>
+      <td>${b.subWellbeing}</td>
+      <td>${b.benefitUnitGroup}</td>
+      <td>${b.benefitUnit}</td>
+      <td>${b.mappingType === '--' ? '--' : b.mappingType + ' - ' + b.mappingElement}</td>
+      <td>${badge(b.status)}</td>
+    </tr>
+  `).join('') || `<tr><td colspan="16" style="text-align:center;color:var(--text-muted);padding:32px;">No benefit found.</td></tr>`;
+  document.getElementById('list-count').textContent = `1 - ${rows.length} of ${rows.length}`;
+}
+
+/* ---------------- combobox placeholder sync (standing fix #1) ---------------- */
+function syncSelectPlaceholders(){
+  document.querySelectorAll('.field select').forEach(sel=>{
+    sel.classList.toggle('has-value', sel.value !== '');
+  });
+}
+document.querySelectorAll('.field select').forEach(sel=>{
+  sel.addEventListener('change', syncSelectPlaceholders);
+});
+
+/* ---------------- Company multi-select ---------------- */
+function toggleMultiselect(el){
+  const wrap = el.closest('.multiselect');
+  const willOpen = !wrap.classList.contains('open');
+  document.querySelectorAll('.multiselect.open').forEach(w=>w.classList.remove('open'));
+  if(willOpen) wrap.classList.add('open');
+}
+document.addEventListener('click', function(e){
+  document.querySelectorAll('.multiselect.open').forEach(wrap=>{
+    if(!wrap.contains(e.target)) wrap.classList.remove('open');
+  });
+});
+const MULTISELECT_PLACEHOLDERS = {
+  'f-company': 'Select Company',
+  'f-mapping-element': 'Select Element'
+};
+function syncMultiselect(prefix){
+  const wrap = document.getElementById(prefix + '-wrap');
+  const display = document.getElementById(prefix + '-display');
+  const checked = Array.from(wrap.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
+  const placeholder = MULTISELECT_PLACEHOLDERS[prefix] || 'Select';
+  if(checked.length === 0){
+    display.innerHTML = `<span class="multiselect-placeholder">${placeholder}</span>`;
+  } else {
+    display.innerHTML = checked.map(v =>
+      `<span class="ms-chip">${v}<button type="button" onclick="removeChip(event,'${prefix}','${v.replace(/'/g,"\\'")}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>`
+    ).join('');
+  }
+}
+function removeChip(e, prefix, value){
+  e.stopPropagation();
+  const wrap = document.getElementById(prefix + '-wrap');
+  const cb = Array.from(wrap.querySelectorAll('input[type="checkbox"]')).find(c => c.value === value);
+  if(cb) cb.checked = false;
+  syncMultiselect(prefix);
+}
+function getMultiselectValues(prefix){
+  const wrap = document.getElementById(prefix + '-wrap');
+  return Array.from(wrap.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
+}
+function resetMultiselect(prefix){
+  const wrap = document.getElementById(prefix + '-wrap');
+  wrap.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+  wrap.classList.remove('open');
+  syncMultiselect(prefix);
+}
+
+/* ---------------- Entry Type -> Tax Calculation -> Amount ---------------- */
+function onEntryTypeChange(){
+  const val = document.querySelector('input[name="entrytype"]:checked').value;
+  const taxcalcField = document.getElementById('taxcalc-field');
+  if(val === 'Pre Tax'){
+    taxcalcField.style.display = '';
+    onTaxCalcChange();
+  } else {
+    taxcalcField.style.display = 'none';
+    document.getElementById('taxamount-field').style.display = 'none';
+  }
+}
+function onTaxCalcChange(){
+  const checkedEl = document.querySelector('input[name="taxcalc"]:checked');
+  const val = checkedEl ? checkedEl.value : 'Yes';
+  document.getElementById('taxamount-field').style.display = (val === 'No') ? '' : 'none';
+}
+
+/* ---------------- Mapping Type -> Element cascade (multi-select) ---------------- */
+function onMappingTypeChange(){
+  const typeSel = document.getElementById('f-mapping-type');
+  const panel = document.getElementById('f-mapping-element-panel');
+  const control = document.getElementById('f-mapping-element-control');
+  const opts = MAPPING_ELEMENT_MAP[typeSel.value] || [];
+  panel.innerHTML = opts.map(o =>
+    `<label class="multiselect-option"><input type="checkbox" value="${o}" onchange="syncMultiselect('f-mapping-element')">${o}</label>`
+  ).join('');
+  control.classList.toggle('disabled', opts.length === 0);
+  resetMultiselect('f-mapping-element');
+}
+
+/* ---------------- Benefit Unit Group -> Benefit Unit cascade ---------------- */
+function onBenefitUnitGroupChange(){
+  const groupSel = document.getElementById('f-bugroup');
+  const unitSel = document.getElementById('f-bunit');
+  const opts = BENEFIT_UNIT_MAP[groupSel.value] || [];
+  unitSel.innerHTML = '<option value="" disabled selected hidden>Select Benefit Unit</option>' +
+    opts.map(o => `<option>${o}</option>`).join('');
+  unitSel.disabled = opts.length === 0;
+  unitSel.classList.remove('has-value');
+}
+
+/* ---------------- modal ---------------- */
+function openModal(){
+  resetForm();
+  document.getElementById('modal-overlay').classList.add('show');
+}
+function closeModal(){
+  document.getElementById('modal-overlay').classList.remove('show');
+}
+function resetForm(){
+  document.getElementById('f-code').value = '';
+  document.getElementById('f-country').value = '';
+  document.getElementById('f-shortname').value = '';
+  document.getElementById('f-longname').value = '';
+  document.getElementById('f-frequency').value = '';
+  document.getElementById('f-cashtype').value = '';
+  document.getElementById('f-taxamount').value = '';
+  document.getElementById('f-wellbeing').value = '';
+  document.getElementById('f-subwellbeing').value = '';
+  document.getElementById('f-mapping-type').value = '';
+  document.getElementById('f-bugroup').value = '';
+  document.getElementById('f-effdate').value = '29/07/2026';
+  document.getElementById('f-note').value = '';
+  resetMultiselect('f-company');
+  document.querySelector('input[name="entrytype"][value="Pre Tax"]').checked = true;
+  document.querySelector('input[name="taxcalc"][value="Yes"]').checked = true;
+  document.querySelector('input[name="insurancecontrib"][value="No"]').checked = true;
+  document.querySelector('input[name="status"][value="Active"]').checked = true;
+  onEntryTypeChange();
+  onMappingTypeChange();
+  onBenefitUnitGroupChange();
+  syncSelectPlaceholders();
+}
+function saveBenefit(addAnother){
+  const code = document.getElementById('f-code').value.trim();
+  const shortName = document.getElementById('f-shortname').value.trim();
+  const longName = document.getElementById('f-longname').value.trim();
+  const companies = getMultiselectValues('f-company');
+  const entryType = document.querySelector('input[name="entrytype"]:checked').value;
+  const taxCalcEl = document.querySelector('input[name="taxcalc"]:checked');
+  const taxCalc = taxCalcEl ? taxCalcEl.value : '';
+  const taxAmount = document.getElementById('f-taxamount').value.trim();
+  const mappingType = document.getElementById('f-mapping-type').value;
+  const mappingElementList = getMultiselectValues('f-mapping-element');
+  const mappingElement = mappingElementList.join(', ');
+  const benefitUnitGroup = document.getElementById('f-bugroup').value;
+  const benefitUnit = document.getElementById('f-bunit').value;
+
+  if(!code || !shortName || !longName){
+    showToast('Please fill in all required fields');
+    return;
+  }
+  if(companies.length === 0){
+    showToast('Please select at least one Company');
+    return;
+  }
+  if(entryType === 'Pre Tax' && taxCalc === 'No' && !taxAmount){
+    showToast('Please enter Amount for the non-taxable limit');
+    return;
+  }
+
+  benefits.unshift({
+    code: code,
+    short: shortName,
+    long: longName,
+    country: document.getElementById('f-country').value || '--',
+    company: companies,
+    cashType: document.getElementById('f-cashtype').value || '--',
+    frequency: document.getElementById('f-frequency').value || '--',
+    entryType: entryType,
+    taxCalculation: entryType === 'Pre Tax' ? taxCalc : '--',
+    taxAmount: (entryType === 'Pre Tax' && taxCalc === 'No') ? taxAmount : '--',
+    insuranceContribution: document.querySelector('input[name="insurancecontrib"]:checked').value,
+    wellbeing: document.getElementById('f-wellbeing').value || '--',
+    subWellbeing: document.getElementById('f-subwellbeing').value || '--',
+    mappingType: mappingType || '--',
+    mappingElement: mappingElement || '--',
+    benefitUnitGroup: benefitUnitGroup || '--',
+    benefitUnit: benefitUnit || '--',
+    status: document.querySelector('input[name="status"]:checked').value
+  });
+  renderBenefits(document.getElementById('search-input').value);
+  showToast(`Benefit "${code}" has been created`);
+  if(addAnother){
+    resetForm();
+  } else {
+    closeModal();
+  }
+}
+
+/* ---------------- toast ---------------- */
+function showToast(text){
+  document.getElementById('toast-text').textContent = text;
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+/* ---------------- init ---------------- */
+renderBenefits('');
+syncSelectPlaceholders();
+</script>
+
+</body>
+</html>

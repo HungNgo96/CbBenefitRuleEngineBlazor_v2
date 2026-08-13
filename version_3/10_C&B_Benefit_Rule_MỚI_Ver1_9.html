@@ -1,0 +1,2134 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Benefit Rule - PeopleX C&amp;B (Prototype) - THEN Single</title>
+<style>
+:root{
+  --blue:#0968D2;
+  --blue-dark:#0857B3;
+  --blue-bg:#EAF2FE;
+  --border:#DFE3E8;
+  --border-soft:#EEF0F2;
+  --text:rgba(0,0,0,.85);
+  --text-secondary:#6B7280;
+  --text-muted:#8A94A6;
+  --danger:#D0342C;
+  --danger-bg:#FDECEC;
+  --danger-border:#F5C2C0;
+  --green:#1A7F4B;
+  --radius-lg:12px;
+  --radius-md:8px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;height:100%;}
+body{
+  font-family:'Inter',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  font-size:14px;
+  color:var(--text);
+  background:#fff;
+}
+button{font-family:inherit;}
+svg{display:block;}
+.hidden{display:none !important;}
+
+/* ================= LIST / DETAIL SHELL (standard PeopleX chrome) ================= */
+.app-shell{display:flex;flex-direction:column;height:100vh;}
+.topbar{
+  height:64px;flex-shrink:0;background:var(--blue);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;color:#fff;
+}
+.topbar-logo{width:120px;height:24px;background:rgba(255,255,255,.35);border-radius:4px;}
+.topbar-right{display:flex;align-items:center;gap:18px;}
+.topbar-icon{width:20px;height:20px;color:#fff;opacity:.9;cursor:pointer;}
+.avatar{
+  width:32px;height:32px;border-radius:50%;background:#12B76A;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:13px;color:#fff;
+}
+.body-row{flex:1;display:flex;min-height:0;}
+
+.sidebar{
+  width:250px;flex-shrink:0;border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.sidebar-app{
+  padding:16px 20px;display:flex;align-items:center;gap:10px;
+  border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.sidebar-app .dots{color:var(--text-muted);}
+.sidebar-app .module-icon{
+  width:26px;height:26px;border-radius:6px;background:var(--blue-bg);
+  display:flex;align-items:center;justify-content:center;color:var(--blue);
+}
+.sidebar-app b{font-size:15px;}
+.sidebar-menu{flex:1;overflow-y:auto;padding:10px 8px;}
+.menu-group-title{
+  display:flex;align-items:center;gap:10px;padding:10px 10px;
+  border-radius:var(--radius-md);cursor:pointer;font-weight:600;font-size:14px;
+  color:var(--text);user-select:none;
+}
+.menu-group-title:hover{background:#F7F8FA;}
+.menu-group.expanded>.menu-group-title{background:#F0F1F3;}
+.menu-group-title .chevron{margin-left:auto;width:14px;height:14px;color:var(--text-muted);transition:transform .15s;}
+.menu-group.expanded .menu-group-title .chevron{transform:rotate(180deg);}
+.menu-group-title .grp-icon{width:16px;height:16px;flex-shrink:0;}
+.menu-sub{display:none;padding:2px 0 6px 0;}
+.menu-group.expanded .menu-sub{display:block;}
+.menu-sub-item{
+  display:flex;align-items:center;gap:8px;padding:9px 10px 9px 38px;
+  border-radius:var(--radius-md);color:var(--text);cursor:pointer;font-size:14px;
+}
+.menu-sub-item:hover{background:#F7F8FA;}
+.menu-sub-item.active{color:var(--blue);font-weight:600;position:relative;}
+.menu-sub-item.active::before{
+  content:"";position:absolute;left:20px;width:5px;height:5px;border-radius:50%;background:var(--blue);
+}
+.sidebar-footer{
+  flex-shrink:0;border-top:1px solid var(--border);padding:10px 16px;
+  display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text-muted);
+}
+
+.main{flex:1;overflow-y:auto;padding:24px 32px 60px;min-width:0;}
+.breadcrumb{font-size:13px;color:var(--text-secondary);margin-bottom:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.breadcrumb a{color:var(--blue);text-decoration:none;cursor:pointer;}
+.breadcrumb .sep{color:#C4CAD3;}
+
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:16px;flex-wrap:wrap;}
+.page-header-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+h1{font-size:23px;font-weight:700;margin:0;line-height:1.3;}
+
+.btn{border-radius:var(--radius-md);padding:10px 18px;font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border:1px solid transparent;white-space:nowrap;background:#fff;}
+.btn-primary{background:var(--blue);color:#fff;}
+.btn-primary:hover{background:var(--blue-dark);}
+.btn-outline{background:#fff;border-color:var(--border);color:var(--text);}
+.btn-outline:hover{background:#F7F8FA;}
+.btn-outline-blue{background:#fff;border-color:var(--blue);color:var(--blue);}
+.btn-outline-blue:hover{background:var(--blue-bg);}
+.btn-outline-danger{background:#fff;border-color:var(--danger-border);color:var(--danger);}
+.btn-outline-danger:hover{background:var(--danger-bg);}
+.btn-sm{padding:6px 12px;font-size:12.5px;}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn svg{width:15px;height:15px;flex-shrink:0;}
+
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap;}
+.search-box{
+  display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:var(--radius-md);
+  padding:8px 12px;width:320px;color:var(--text-muted);
+}
+.search-box svg{width:16px;height:16px;flex-shrink:0;}
+.search-box input{border:none;outline:none;font-size:14px;width:100%;color:var(--text);font-family:inherit;}
+.toolbar-left{display:flex;align-items:center;gap:10px;}
+.toolbar-right{display:flex;align-items:center;gap:8px;}
+.icon-btn{
+  width:36px;height:36px;display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--border);border-radius:var(--radius-md);background:#fff;cursor:pointer;color:#4B5563;
+}
+.icon-btn:hover{background:#F7F8FA;}
+.icon-btn svg{width:16px;height:16px;}
+.icon-btn-sm{width:28px;height:28px;display:flex;align-items:center;justify-content:center;border:none;background:transparent;cursor:pointer;color:var(--text-secondary);border-radius:6px;}
+.icon-btn-sm:hover{background:rgba(0,0,0,.06);}
+.icon-btn-sm svg{width:15px;height:15px;}
+
+.table-wrap{border:1px solid var(--border-soft);border-radius:var(--radius-lg);overflow:auto;}
+table.data-table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:1280px;}
+.data-table thead th{
+  text-align:left;font-weight:600;padding:13px 16px;border-bottom:1px solid var(--border);
+  white-space:nowrap;color:#1C232E;background:#fff;
+}
+.data-table thead th .th-flex{display:flex;align-items:center;gap:6px;}
+.data-table thead th svg{width:11px;height:11px;color:var(--text-muted);}
+.data-table tbody td{padding:13px 16px;border-bottom:1px solid var(--border-soft);color:var(--text);vertical-align:top;}
+.data-table tbody tr:last-child td{border-bottom:none;}
+.data-table tbody tr:hover td{background:#FAFBFC;}
+.link{color:var(--blue);cursor:pointer;}
+.link:hover{text-decoration:underline;}
+.cell-muted{color:var(--text-muted);font-size:12.5px;}
+.row-actions{display:flex;align-items:center;gap:4px;}
+
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;}
+.badge-gray{background:#F0F1F3;color:#55606B;}
+.badge-amber{background:#FFF4E5;color:#B76E00;}
+.badge-green{background:#E6F7EE;color:#1A7F4B;}
+.badge-red{background:#FDECEC;color:#D0342C;}
+
+.pagination{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-size:13px;color:var(--text-secondary);flex-wrap:wrap;gap:10px;}
+.pg-select{border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-family:inherit;font-size:13px;color:var(--text);background:#fff;}
+.pg-pages{display:flex;align-items:center;gap:6px;}
+.page-btn{
+  min-width:30px;height:30px;padding:0 6px;border:1px solid var(--border);border-radius:6px;
+  display:flex;align-items:center;justify-content:center;background:#fff;cursor:pointer;color:var(--text-secondary);
+}
+.page-btn.active{border-color:var(--blue);color:var(--blue);font-weight:700;}
+.page-btn svg{width:14px;height:14px;}
+.pg-goto{display:flex;align-items:center;gap:6px;}
+.pg-goto input{width:44px;border:1px solid var(--border);border-radius:6px;padding:5px 6px;text-align:center;font-family:inherit;}
+
+/* ---- detail view cards ---- */
+.d-card{background:#fff;border:1px solid var(--border-soft);border-radius:var(--radius-lg);margin-bottom:16px;overflow:hidden;}
+.d-card-head{padding:13px 18px;border-bottom:1px solid var(--border-soft);font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;}
+.d-card-body{padding:16px 18px;}
+.d-kv{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 20px;}
+.d-kv div label{display:block;font-size:11.5px;color:var(--text-muted);font-weight:600;margin-bottom:3px;text-transform:uppercase;letter-spacing:.03em;}
+.d-kv div span{font-size:14px;color:var(--text);}
+
+/* ================= EDITOR VIEW (Create/Edit — full-width workspace, no sidebar) ================= */
+.editor-shell{display:none;flex-direction:column;height:100vh;background:var(--border-soft);}
+.editor-shell.show{display:flex;}
+.editor-topbar{
+  height:56px;flex-shrink:0;background:#fff;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;padding:0 20px;
+}
+.editor-topbar-title{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-secondary);}
+.editor-topbar-title .cur{color:var(--text);font-weight:700;font-size:15px;}
+.editor-toolbar{display:flex;align-items:center;gap:8px;padding:10px 20px;background:#fff;border-bottom:1px solid var(--border);flex-shrink:0;}
+.editor-toolbar-left{display:flex;gap:8px;flex:1;align-items:center;}
+.editor-toolbar-right{display:flex;gap:8px;}
+.divider-v{width:1px;height:22px;background:var(--border);margin:0 4px;}
+
+.editor-main{display:grid;grid-template-columns:1fr 300px;flex:1;overflow:hidden;min-height:0;position:relative;}
+.editor-main.ai-collapsed{grid-template-columns:1fr;}
+.editor-main.ai-collapsed .ai-panel{display:none;}
+.editor-col{padding:18px 22px;overflow-y:auto;}
+
+.card{background:#fff;border:1px solid var(--border-soft);border-radius:var(--radius-lg);margin-bottom:14px;overflow:hidden;}
+.card-head{display:flex;align-items:center;gap:8px;padding:11px 16px;border-bottom:1px solid var(--border-soft);background:#FAFBFC;}
+.card-head span{font-size:12px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.04em;}
+.card-body{padding:16px;}
+
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+.row4{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:12px;}
+.row5{display:grid;grid-template-columns:1.8fr 1.5fr 1fr .8fr;gap:12px;}
+.fg{display:flex;flex-direction:column;gap:4px;}
+.fg label{font-size:12px;color:var(--text-secondary);font-weight:600;}
+.fg input,.fg select,.fg textarea{padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:#fff;color:var(--text);font-size:13px;width:100%;font-family:inherit;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-bg);}
+.fg input[readonly]{background:var(--border-soft);color:var(--text-muted);}
+.fg select:disabled{background:var(--border-soft);color:var(--text-muted);cursor:not-allowed;}
+.req{color:var(--danger);}
+
+.logic-toggle{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;font-size:11px;flex-shrink:0;}
+.lt-opt{padding:4px 11px;cursor:pointer;background:#fff;color:var(--text-secondary);transition:all .1s;}
+.lt-opt.sel{background:var(--blue);color:#fff;}
+.lt-opt.excl.sel{background:var(--danger);}
+.connector-cell{text-align:center;vertical-align:middle;}
+.row-connector-empty{color:var(--text-muted);font-size:12px;}
+.logic-toggle-sm{display:inline-flex;border:1px solid var(--border);border-radius:5px;overflow:hidden;font-size:10.5px;}
+.lt-opt-sm{padding:4px 7px;cursor:pointer;background:#fff;color:var(--text-secondary);font-weight:700;transition:all .1s;}
+.lt-opt-sm.sel{background:var(--blue);color:#fff;}
+.lt-opt-sm.excl.sel{background:var(--danger);}
+.lt-opt-sm:hover:not(.sel){background:#F7F8FA;}
+
+.cluster{border:1.5px solid var(--border);border-radius:var(--radius-lg);margin-bottom:16px;overflow:hidden;background:#fff;}
+.cluster-head{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--blue-bg);border-bottom:1.5px solid var(--border);}
+.cluster-head input.clusterName{flex:1;border:none;background:transparent;font-size:14.5px;font-weight:700;color:var(--blue-dark);padding:4px 6px;border-radius:6px;}
+.cluster-head input.clusterName:focus{outline:none;background:#fff;box-shadow:0 0 0 2px rgba(9,104,210,.25);}
+.cluster-priority{display:flex;align-items:center;gap:6px;flex-shrink:0;padding:4px 6px;}
+.cluster-priority label{font-size:11px;font-weight:700;color:var(--blue-dark);white-space:nowrap;text-transform:uppercase;letter-spacing:.02em;}
+.cluster-priority input{width:52px;padding:6px 4px;border:1px solid var(--border);border-radius:6px;background:#fff;color:var(--text);font-size:13px;font-weight:700;text-align:center;font-family:inherit;}
+.cluster-priority input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px rgba(9,104,210,.25);}
+.cluster-body{padding:14px 16px;}
+.sub-section{border:1px solid var(--border-soft);border-radius:10px;margin-bottom:14px;overflow:hidden;background:#fff;}
+.sub-section:last-child{margin-bottom:0;}
+.sub-section-head{display:flex;align-items:center;gap:8px;padding:9px 14px;background:var(--blue-bg);border-bottom:1px solid var(--border-soft);}
+.sub-section-head span{font-size:11.5px;font-weight:700;color:var(--blue-dark);text-transform:uppercase;letter-spacing:.03em;}
+.sub-section-head .sh-icon{width:15px;height:15px;color:var(--blue);flex-shrink:0;}
+.sub-section-body{padding:13px 14px;}
+.sub-excl{border-color:var(--danger-border);}
+.sub-excl .sub-section-head{background:var(--danger-bg);}
+.sub-excl .sub-section-head .sh-icon{color:var(--danger);}
+.sub-excl .sub-section-head span{color:var(--danger);}
+.sub-then{border-color:#B7E4CB;}
+.sub-then .sub-section-head{background:#E6F7EE;}
+.sub-then .sub-section-head .sh-icon{color:var(--green);}
+.sub-then .sub-section-head span{color:var(--green);}
+
+.cond-table{width:100%;border-collapse:collapse;}
+.cond-table th{font-size:10px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em;padding:0 6px 6px;text-align:left;border-bottom:1px solid var(--border-soft);}
+.cond-table td{padding:4px 4px;}
+.cond-table select,.cond-table input{padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:#fff;color:var(--text);font-size:13px;width:100%;font-family:inherit;}
+.cond-table select:focus,.cond-table input:focus{outline:none;border-color:var(--blue);}
+.cond-table td.tc-cell{padding-top:12px;}
+
+/* Tiêu chí field: bordered box with a floating source-label sitting on the border */
+.tc-field{position:relative;}
+.tc-field select{width:100%;}
+.tc-tag{
+  position:absolute;top:-8px;left:9px;z-index:2;background:#fff;padding:0 5px;
+  font-size:9.5px;font-weight:700;line-height:13px;border-radius:3px;white-space:nowrap;
+  text-transform:uppercase;letter-spacing:.02em;pointer-events:none;
+}
+.tc-field.tc-system select{border-color:var(--blue);}
+.tc-field.tc-system .tc-tag{color:var(--blue-dark);}
+.tc-field.tc-cnb select{border-color:#7C3AED;}
+.tc-field.tc-cnb .tc-tag{color:#7C3AED;}
+
+/* Popup menu to choose Tiêu chí source, shown from "Thêm điều kiện" buttons */
+.tc-source-menu{
+  position:absolute;z-index:400;background:#fff;border:1px solid var(--border);border-radius:10px;
+  box-shadow:0 10px 28px rgba(16,20,26,.16);padding:6px;min-width:250px;
+}
+.tc-source-item{display:flex;align-items:flex-start;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;}
+.tc-source-item:hover{background:var(--blue-bg);}
+.tc-source-item svg{width:16px;height:16px;flex-shrink:0;margin-top:1px;color:var(--text-muted);}
+.tc-source-item:hover svg{color:var(--blue);}
+.tc-source-name{font-size:13.5px;font-weight:600;color:var(--text);}
+.tc-source-desc{font-size:11.5px;color:var(--text-muted);margin-top:1px;line-height:1.4;}
+.del-btn{width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .12s;flex-shrink:0;}
+.del-btn:hover{background:var(--danger-bg);color:var(--danger);border-color:var(--danger-border);}
+.add-row-btn{display:flex;align-items:center;gap:6px;margin-top:8px;}
+
+.excl-toggle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.excl-toggle-row span{font-size:12px;color:var(--text-secondary);}
+.switch{position:relative;width:34px;height:19px;flex-shrink:0;}
+.switch input{opacity:0;width:0;height:0;}
+.slider{position:absolute;cursor:pointer;inset:0;background:var(--border);border-radius:20px;transition:.15s;}
+.slider::before{content:"";position:absolute;width:14px;height:14px;left:2.5px;top:2.5px;background:#fff;border-radius:50%;transition:.15s;}
+.switch input:checked+.slider{background:var(--danger);}
+.switch input:checked+.slider::before{transform:translateX(15px);}
+.excl-box{display:none;}
+.excl-box.show{display:block;}
+
+.then-item{border:1px solid var(--border);border-radius:8px;padding:12px;background:#FAFBFC;margin-bottom:10px;}
+.then-item:last-child{margin-bottom:0;}
+.then-item-row{display:flex;align-items:flex-start;gap:10px;}
+.then-attr-fg{flex:0 0 210px;max-width:210px;}
+.then-mode{flex:1;min-width:0;}
+
+.formula-wrap{position:relative;}
+.formula-editor{min-height:64px;max-height:160px;overflow-y:auto;padding:10px 40px 10px 12px;border:1px solid var(--border);border-radius:6px;background:#10233B;color:#DCE6F0;font-family:'SFMono-Regular',Consolas,Menlo,monospace;font-size:12.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word;}
+.formula-editor:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-bg);}
+.formula-editor:empty::before{content:attr(data-placeholder);color:#5E7188;font-style:italic;}
+.tok-keyword{color:#6FB8FF;font-weight:600;}
+.tok-field{color:#6FE7B5;}
+.tok-string{color:#F4C77A;}
+.tok-number{color:#C9A6FF;}
+.tok-comment{color:#7186A0;font-style:italic;}
+.formula-add-btn{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:6px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#DCE6F0;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2;padding:0;}
+.formula-add-btn:hover{background:rgba(255,255,255,.16);}
+.formula-add-btn svg{width:14px;height:14px;pointer-events:none;}
+.formula-dropdown{position:absolute;top:34px;right:6px;width:250px;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:10;display:none;overflow:hidden;max-height:220px;overflow-y:auto;}
+.formula-dropdown.show{display:block;}
+.formula-dd-item{padding:7px 12px;font-size:12px;color:var(--text);cursor:pointer;border-bottom:1px solid var(--border-soft);}
+.formula-dd-item:last-child{border-bottom:none;}
+.formula-dd-item:hover{background:var(--blue-bg);}
+.formula-dd-item code{display:block;font-family:'SFMono-Regular',Consolas,Menlo,monospace;font-size:10.5px;color:var(--blue-dark);margin-top:2px;}
+.formula-hint{font-size:10.5px;color:var(--text-muted);margin-top:5px;display:flex;align-items:center;gap:4px;}
+.formula-hint svg{width:11px;height:11px;flex-shrink:0;}
+
+.benefit-row-inline{display:flex;gap:10px;align-items:flex-end;width:100%;}
+.benefit-row-inline .fg{flex:1;min-width:0;}
+.benefit-row-inline .fg:nth-child(2){flex:0 0 140px;}
+.benefit-row-inline .fg:nth-child(3){flex:0 0 100px;}
+.unit-label{padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--border-soft);color:var(--text-secondary);font-size:13px;min-height:35px;display:flex;align-items:center;}
+
+.add-cluster-btn{width:100%;justify-content:center;border:1.5px dashed var(--border);color:var(--text-secondary);padding:12px;}
+.add-cluster-btn:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-bg);}
+
+.ai-panel{border-left:1px solid var(--border);background:#fff;display:flex;flex-direction:column;overflow:hidden;}
+.ai-head{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--border);background:var(--blue-bg);}
+.ai-head-icon{width:26px;height:26px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.ai-head-icon svg{width:13px;height:13px;color:#fff;}
+.ai-head span{font-size:12px;font-weight:700;color:var(--blue-dark);}
+.ai-body{padding:14px;overflow-y:auto;}
+.ai-output{font-size:12.5px;color:var(--text);line-height:1.75;}
+.ai-sentence{margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed var(--border);}
+.ai-sentence:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0;}
+.ai-cluster-label{font-size:11px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px;}
+.ai-hl{color:var(--blue-dark);font-weight:600;}
+.ai-hl-red{color:var(--danger);font-weight:600;}
+.ai-sentence code{background:var(--border-soft);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-family:'SFMono-Regular',Consolas,Menlo,monospace;font-size:11.5px;}
+.ai-reopen-tab{position:fixed;right:0;top:110px;background:var(--blue);color:#fff;border:none;border-radius:8px 0 0 8px;padding:10px 8px;cursor:pointer;display:none;align-items:center;gap:6px;z-index:20;box-shadow:-2px 0 8px rgba(0,0,0,.15);}
+.ai-reopen-tab.show{display:flex;}
+.ai-reopen-tab svg{width:15px;height:15px;}
+
+.editor-footer{display:flex;align-items:center;gap:12px;padding:6px 20px;border-top:1px solid var(--border);background:#fff;font-size:11.5px;color:var(--text-muted);flex-shrink:0;flex-wrap:wrap;}
+.editor-footer .sep2{color:var(--border);}
+
+/* ---- modals ---- */
+.overlay{position:fixed;inset:0;background:rgba(16,20,26,.45);display:none;align-items:center;justify-content:center;z-index:200;padding:20px;}
+.overlay.show{display:flex;}
+.modal-box{background:#fff;border-radius:var(--radius-lg);width:600px;max-width:100%;box-shadow:0 24px 60px rgba(0,0,0,.28);max-height:92vh;display:flex;flex-direction:column;}
+.modal-box.sm{width:440px;}
+.modal-head{display:flex;align-items:center;gap:8px;padding:16px 20px;border-bottom:1px solid var(--border-soft);flex-shrink:0;}
+.modal-head span{font-size:15px;font-weight:700;}
+.modal-close{margin-left:auto;width:28px;height:28px;border-radius:6px;border:none;background:transparent;color:var(--text-secondary);cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.modal-close:hover{background:var(--border-soft);}
+.modal-close svg{width:16px;height:16px;}
+.modal-body{padding:18px 20px;overflow-y:auto;}
+.modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--border-soft);flex-shrink:0;}
+.checkbox-row{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text-secondary);}
+.checkbox-row input{width:auto;}
+.warn-text{font-size:11px;color:var(--danger);margin-top:4px;display:none;align-items:center;gap:4px;}
+.warn-text.show{display:flex;}
+.warn-text svg{width:12px;height:12px;flex-shrink:0;}
+
+.stepper{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--border-soft);flex-wrap:wrap;}
+.step-item{display:flex;align-items:center;gap:8px;}
+.step-circle{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--border);color:var(--text-muted);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;background:#fff;}
+.step-label{font-size:12px;color:var(--text-muted);font-weight:600;white-space:nowrap;}
+.step-chevron{width:13px;height:13px;color:var(--border);flex-shrink:0;}
+.step-item.active .step-circle,.step-item.done .step-circle{background:var(--blue);border-color:var(--blue);color:#fff;}
+.step-item.active .step-label,.step-item.done .step-label{color:var(--text);}
+.wizard-grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+
+.sched-toggle{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;font-size:12px;}
+.sched-opt{padding:6px 13px;cursor:pointer;background:#fff;color:var(--text-secondary);display:flex;align-items:center;gap:5px;}
+.sched-opt.sel{background:#1A3C5E;color:#fff;}
+
+.mini-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px;}
+.mini-table th{font-size:10px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em;padding:0 6px 6px;text-align:left;border-bottom:1px solid var(--border-soft);}
+.mini-table td{padding:7px 6px;border-bottom:1px solid var(--border-soft);color:var(--text-secondary);}
+.mini-table tr:last-child td{border-bottom:none;}
+.status-pill{font-size:10.5px;padding:2px 8px;border-radius:20px;display:inline-block;}
+.sp-ok{background:#E6F7EE;color:#1A7F4B;}
+.sp-conflict{background:#FFF4E5;color:#B76E00;}
+.sp-fail{background:#FDECEC;color:#D0342C;}
+
+.toast{
+  position:fixed;bottom:24px;right:24px;background:#1C232E;color:#fff;padding:14px 18px;border-radius:10px;
+  font-size:13.5px;box-shadow:0 12px 30px rgba(0,0,0,.25);display:flex;align-items:center;gap:10px;z-index:300;
+  opacity:0;transform:translateY(12px);transition:all .25s ease;pointer-events:none;
+}
+.toast.show{opacity:1;transform:translateY(0);}
+.toast svg{width:16px;height:16px;color:#4ADE80;flex-shrink:0;}
+</style>
+</head>
+<body>
+<h1 class="hidden" style="position:absolute">Màn hình Benefit Rule: danh sách, xem chi tiết, và thiết lập/chỉnh sửa quy tắc gán đãi ngộ theo nhiều cụm điều kiện</h1>
+
+<!-- ============ LIST VIEW ============ -->
+<div class="app-shell" id="viewList">
+  <div class="topbar">
+    <div class="topbar-logo"></div>
+    <div class="topbar-right">
+      <svg class="topbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <svg class="topbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/><path d="m9 16 2 2 4-4"/></svg>
+      <div class="avatar">SH</div>
+    </div>
+  </div>
+
+  <div class="body-row">
+    <div class="sidebar">
+      <div class="sidebar-app">
+        <svg class="dots" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>
+        <div class="module-icon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>
+        </div>
+        <b>C&amp;B</b>
+      </div>
+      <div class="sidebar-menu">
+        <div class="menu-group expanded" data-group>
+          <div class="menu-group-title" onclick="toggleGroup(this)">
+            <svg class="grp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            C&amp;B Configuration
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div class="menu-sub">
+            <div class="menu-sub-item">Benefit</div>
+            <div class="menu-sub-item active">Benefit Rule</div>
+            <div class="menu-sub-item">Benefit Assignment Schedule</div>
+          </div>
+        </div>
+        <div class="menu-group" data-group>
+          <div class="menu-group-title" onclick="toggleGroup(this)">
+            <svg class="grp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2"/><path d="M19 8v4M17 10h4"/></svg>
+            Employee Benefit
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div class="menu-sub">
+            <div class="menu-sub-item">Employee Benefit</div>
+            <div class="menu-sub-item">Employee Total Reward</div>
+          </div>
+        </div>
+        <div class="menu-group" data-group>
+          <div class="menu-group-title" onclick="toggleGroup(this)">
+            <svg class="grp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+            Benefit Administration
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div class="menu-sub">
+            <div class="menu-sub-item">Benefit Management</div>
+          </div>
+        </div>
+      </div>
+      <div class="sidebar-footer">
+        <span>© 2026, Copyright by FPT</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="breadcrumb">
+        <a>C&amp;B</a><span class="sep">›</span><a>C&amp;B Configuration</a><span class="sep">›</span><span>Benefit Rule</span>
+      </div>
+      <div class="page-header">
+        <h1>Benefit Rule</h1>
+        <button class="btn btn-primary" id="btnOpenCreate">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          Create
+        </button>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="search-input" placeholder="Search rule code, rule name, category..." oninput="renderRuleList(this.value)">
+          </div>
+          <div class="icon-btn" title="Filter">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3Z"/></svg>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <div class="icon-btn" title="Export Excel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+          </div>
+          <div class="icon-btn" title="Column settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width:36px"><input type="checkbox"></th>
+              <th><div class="th-flex">Rule Code<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Rule Name<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Danh mục quy tắc<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Benefit áp dụng<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Tần suất<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Ngày hiệu lực<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Trạng thái<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Cập nhật lần cuối<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th style="width:80px"></th>
+            </tr>
+          </thead>
+          <tbody id="rule-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <div style="display:flex;align-items:center;gap:8px;">
+          Rows Per Page:
+          <select class="pg-select"><option>25</option><option>50</option></select>
+        </div>
+        <div id="list-count">1 - 0 of 0</div>
+        <div class="pg-pages">
+          <div class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></svg></div>
+          <div class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></div>
+          <div class="page-btn active">1</div>
+          <div class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></div>
+          <div class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m13 17 5-5-5-5M6 17l5-5-5-5"/></svg></div>
+        </div>
+        <div class="pg-goto">Go to <input type="text" value="1"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DETAIL VIEW ============ -->
+<div class="app-shell hidden" id="viewDetail">
+  <div class="topbar">
+    <div class="topbar-logo"></div>
+    <div class="topbar-right">
+      <svg class="topbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <svg class="topbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/><path d="m9 16 2 2 4-4"/></svg>
+      <div class="avatar">SH</div>
+    </div>
+  </div>
+  <div class="body-row">
+    <div class="sidebar">
+      <div class="sidebar-app">
+        <svg class="dots" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>
+        <div class="module-icon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>
+        </div>
+        <b>C&amp;B</b>
+      </div>
+      <div class="sidebar-menu">
+        <div class="menu-group expanded" data-group>
+          <div class="menu-group-title" onclick="toggleGroup(this)">
+            <svg class="grp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            C&amp;B Configuration
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div class="menu-sub">
+            <div class="menu-sub-item">Benefit</div>
+            <div class="menu-sub-item active">Benefit Rule</div>
+            <div class="menu-sub-item">Benefit Assignment Schedule</div>
+          </div>
+        </div>
+      </div>
+      <div class="sidebar-footer">
+        <span>© 2026, Copyright by FPT</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="breadcrumb">
+        <a onclick="showView('list')">C&amp;B</a><span class="sep">›</span><a onclick="showView('list')">C&amp;B Configuration</a><span class="sep">›</span><a onclick="showView('list')">Benefit Rule</a><span class="sep">›</span><span id="d-breadcrumb-name">—</span>
+      </div>
+      <div class="page-header">
+        <div class="page-header-left">
+          <h1 id="d-title">—</h1>
+          <span class="badge badge-green" id="d-status-badge">Active</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline" onclick="showView('list')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            Back to list
+          </button>
+          <button class="btn btn-primary" id="btnDetailEdit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            Edit
+          </button>
+        </div>
+      </div>
+
+      <div class="d-card">
+        <div class="d-card-head">
+          <svg style="width:15px;height:15px;color:var(--text-muted)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+          Thông tin chung
+        </div>
+        <div class="d-card-body">
+          <div class="d-kv" id="d-general-kv"></div>
+        </div>
+      </div>
+
+      <div class="d-card">
+        <div class="d-card-head">
+          <svg style="width:15px;height:15px;color:var(--text-muted)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2 3 14h7l-1 8 11-14h-7l1-8Z"/></svg>
+          Cụm điều kiện &amp; kết quả áp dụng
+        </div>
+        <div class="d-card-body" id="d-clusters-body"></div>
+      </div>
+
+      <div class="d-card">
+        <div class="d-card-head">
+          <svg style="width:15px;height:15px;color:var(--text-muted)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          Lịch trình đồng bộ
+        </div>
+        <div class="d-card-body">
+          <div style="font-size:13.5px;color:var(--text)" id="d-schedule-summary">Recurring · Weekly · Bắt đầu 03/08/2026 09:00 · Kết thúc 03/08/2027</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ EDITOR VIEW (Create / Edit — full width, no sidebar) ============ -->
+<div class="editor-shell" id="viewEditor">
+  <div class="editor-topbar">
+    <button class="icon-btn-sm" id="btnCloseEditor" title="Đóng">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </button>
+    <div class="editor-topbar-title">
+      C&amp;B <span class="sep">›</span> Benefit Rule <span class="sep">›</span> <span class="cur" id="editorTitle">Tạo mới Benefit Rule</span>
+    </div>
+    <div class="topbar-right" style="margin-left:auto;display:flex;align-items:center;gap:12px;">
+      <span class="badge badge-draft" id="editorBadge" style="background:#FFF4E5;color:#B76E00">
+        <svg style="width:10px;height:10px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        Nháp
+      </span>
+    </div>
+  </div>
+
+  <div class="editor-toolbar">
+    <div class="editor-toolbar-left">
+      <button class="btn btn-outline btn-sm" id="saveDraftBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg> Lưu nháp</button>
+      <div class="divider-v"></div>
+      <button class="btn btn-navy btn-sm" id="editorSyncBtn" disabled title="Chỉ chạy được sau khi Kích hoạt" style="background:#1A3C5E;color:#fff;border-color:#1A3C5E">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg> Đồng bộ ngay
+      </button>
+    </div>
+    <div class="editor-toolbar-right">
+      <button class="btn btn-outline-danger btn-sm" id="editorDeleteBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m4.9 4.9 14.2 14.2"/></svg> Hủy
+      </button>
+      <button class="btn btn-primary btn-sm" id="editorActivateBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg> Lưu
+      </button>
+    </div>
+  </div>
+
+  <div class="editor-main" id="editorMain">
+    <div class="editor-col">
+
+      <div class="card">
+        <div class="card-head">
+          <svg style="width:14px;height:14px;color:var(--text-muted)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+          <span>Thông tin chung</span>
+        </div>
+        <div class="card-body">
+          <div class="row3" style="margin-bottom:12px">
+            <div class="fg">
+              <label>Tên rule <span class="req">*</span></label>
+              <input type="text" id="ruleName" value="Thưởng Tháng 13 – Toàn thể nhân viên">
+            </div>
+            <div class="fg">
+              <label>Danh mục quy tắc đãi ngộ <span class="req">*</span></label>
+              <select id="ruleCategorySel">
+                <option>Quy tắc thưởng Tháng 13</option>
+                <option>Quy tắc hưởng FPT Care theo Level</option>
+                <option>Quy tắc nghỉ mát hàng năm</option>
+                <option>Quy tắc khám sức khỏe định kỳ</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label>Ngày hiệu lực <span class="req">*</span></label>
+              <input type="text" id="ruleEffDate" value="01/01/2026">
+            </div>
+          </div>
+          <div class="row3">
+            <div class="fg">
+              <label>Mã rule</label>
+              <input type="text" id="ruleCode" value="CB_RULE_THANG13_ALL" readonly>
+            </div>
+            <div class="fg">
+              <label>Company</label>
+              <select id="orgCompany">
+                <option value="">Chọn Company</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label>Legal Entity</label>
+              <select id="orgLegalEntity" disabled>
+                <option value="">Chọn Legal Entity</option>
+              </select>
+            </div>
+          </div>
+          <div class="row3" style="margin-top:12px">
+            <div class="fg">
+              <label>Business Unit</label>
+              <select id="orgBusinessUnit" disabled>
+                <option value="">Chọn Business Unit</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label>Division</label>
+              <select id="orgDivision" disabled>
+                <option value="">Chọn Division</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label>Department</label>
+              <select id="orgDepartment" disabled>
+                <option value="">Chọn Department</option>
+              </select>
+            </div>
+          </div>
+          <div class="fg" style="max-width:320px;margin-top:12px">
+            <label>Pay Group</label>
+            <select id="orgPayGroup" disabled>
+              <option value="">Chọn Pay Group</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <svg style="width:14px;height:14px;color:var(--text-muted)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3Z"/></svg>
+          <span>Thiết lập điều kiện áp dụng</span>
+        </div>
+        <div class="card-body">
+          <div id="clustersContainer"></div>
+          <button class="btn add-cluster-btn" id="btnAddCluster">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            Thêm cụm điều kiện
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <svg style="width:14px;height:14px;color:var(--text-muted)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span>Lịch trình đồng bộ</span>
+        </div>
+        <div class="card-body">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;background:var(--border-soft);border-radius:8px;border:1px solid var(--border)">
+            <div style="flex:1;min-width:220px">
+              <div style="font-size:11px;color:var(--text-muted);font-weight:600;margin-bottom:3px">Lịch hiện tại</div>
+              <div id="scheduleSummary" style="font-size:13px;color:var(--text)">Recurring · Weekly · Bắt đầu 03/08/2026 09:00 · Kết thúc 03/08/2027</div>
+            </div>
+            <button class="btn btn-sm" id="openScheduleBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Chỉnh sửa lịch trình
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="ai-panel" id="aiPanel">
+      <div class="ai-head">
+        <div class="ai-head-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2Z"/></svg></div>
+        <span>AI diễn giải rule</span>
+        <button class="icon-btn-sm" id="refreshAiBtn" title="Làm mới" style="margin-left:auto">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        </button>
+        <button class="icon-btn-sm" id="collapseAiBtn" title="Thu gọn để mở rộng vùng thiết lập">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+      <div class="ai-body">
+        <div id="aiOut" class="ai-output"></div>
+      </div>
+    </div>
+  </div>
+
+  <button class="ai-reopen-tab" id="aiReopenTab" title="Mở AI diễn giải">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2Z"/></svg>
+    <svg style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+  </button>
+
+  <div class="editor-footer">
+    <span>Người tạo: Nguyen Viet Hoang</span>
+    <span class="sep2">|</span>
+    <span>Phiên bản 1.0</span>
+    <span class="sep2">|</span>
+    <span id="sbStatus">Trạng thái: Nháp – chưa đồng bộ</span>
+  </div>
+</div>
+
+<!-- Popup: Lên lịch đồng bộ -->
+<div class="overlay" id="scheduleModal">
+  <div class="modal-box" style="width:600px">
+    <div class="modal-head">
+      <svg style="width:16px;height:16px;color:var(--text-muted)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span>Thiết lập lịch đồng bộ</span>
+      <button class="modal-close" id="closeSchedule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="stepper" id="scheduleStepper">
+      <div class="step-item" data-step="1"><div class="step-circle">1</div><span class="step-label">Schedule Definition</span></div>
+      <svg class="step-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+      <div class="step-item" data-step="2"><div class="step-circle">2</div><span class="step-label">Parameters</span></div>
+      <svg class="step-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+      <div class="step-item" data-step="3"><div class="step-circle">3</div><span class="step-label">Schedule Occurrence</span></div>
+    </div>
+    <div class="modal-body">
+      <div id="stepBody1">
+        <div class="fg" style="margin-bottom:14px">
+          <label>Schedule Name <span class="req">*</span></label>
+          <input type="text" id="scheduleName" value="Sync_CB_ThuongThang13">
+        </div>
+        <div class="fg" style="margin-bottom:14px">
+          <label>Send Notification To</label>
+          <textarea id="notifyEmail" rows="3" placeholder="Enter Email"></textarea>
+        </div>
+        <div class="fg">
+          <label>Send Notification On</label>
+          <div style="display:flex;gap:18px;margin-top:5px">
+            <label class="checkbox-row"><input type="checkbox" id="notifyStart"> Schedule Start</label>
+            <label class="checkbox-row"><input type="checkbox" id="notifyComplete" checked> Schedule Completion</label>
+          </div>
+        </div>
+      </div>
+      <div id="stepBody2" style="display:none">
+        <div class="wizard-grid2">
+          <div class="fg" style="margin-bottom:14px">
+            <label>Company <span class="req">*</span></label>
+            <select><option>FPT</option><option>FPT IS</option><option>FSOFT</option></select>
+          </div>
+          <div class="fg" style="margin-bottom:14px">
+            <label>Legal Entity</label>
+            <select><option>-- Tất cả --</option></select>
+          </div>
+          <div class="fg">
+            <label>Department</label>
+            <select><option>-- Tất cả --</option></select>
+          </div>
+          <div class="fg">
+            <label>Pay Group</label>
+            <select><option>-- Tất cả --</option></select>
+          </div>
+        </div>
+      </div>
+      <div id="stepBody3" style="display:none">
+        <div class="fg" style="margin-bottom:14px">
+          <label>Xảy ra (Occurs) <span class="req">*</span></label>
+          <div class="sched-toggle" role="radiogroup" id="occursToggle" style="margin-top:4px">
+            <div class="sched-opt" data-occurs="once">Once</div>
+            <div class="sched-opt sel" data-occurs="recurring">Recurring</div>
+            <div class="sched-opt" data-occurs="manual">Manual</div>
+          </div>
+        </div>
+        <div id="recurringFields">
+          <div class="fg" style="margin-bottom:14px">
+            <label>Định kỳ (Recurring Pattern) <span class="req">*</span></label>
+            <select id="recurringPattern">
+              <option value="daily">Daily (Hàng ngày)</option>
+              <option value="weekly" selected>Weekly (Hàng tuần)</option>
+              <option value="monthly">Monthly (Hàng tháng)</option>
+              <option value="yearly">Yearly (Hàng năm)</option>
+            </select>
+          </div>
+          <div class="fg" id="lastOfPeriodRow" style="margin-bottom:14px">
+            <label class="checkbox-row"><input type="checkbox" id="lastOfPeriod"> <span id="lastOfPeriodLabel">Last of period — Chủ Nhật cuối tuần</span></label>
+          </div>
+        </div>
+        <div class="fg" id="firstOccurrenceRow" style="margin-bottom:14px">
+          <label>Lần chạy đầu tiên (First Occurrence) <span class="req">*</span></label>
+          <input type="datetime-local" id="firstOccurrence" value="2026-08-03T09:00">
+        </div>
+        <div class="fg" id="endingOnRow">
+          <label>Kết thúc vào (Ending On) <span class="req">*</span></label>
+          <input type="date" id="endingOn" value="2027-08-03">
+          <div class="warn-text" id="endingOnWarn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg> Ngày kết thúc phải sau Lần chạy đầu tiên.</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" id="scheduleBackBtn" style="margin-right:auto;display:none">Back</button>
+      <button class="btn btn-outline" id="cancelSchedule">Cancel</button>
+      <button class="btn btn-primary" id="scheduleNextBtn">Next</button>
+      <button class="btn btn-primary" id="saveSchedule" style="display:none">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Popup: Xác nhận xoá -->
+<div class="overlay" id="confirmModal">
+  <div class="modal-box sm">
+    <div class="modal-head">
+      <svg style="width:16px;height:16px;color:var(--danger)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+      <span>Xoá Benefit Rule?</span>
+      <button class="modal-close" id="closeConfirm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13.5px;color:var(--text-secondary);line-height:1.6">Hành động này không thể hoàn tác. Rule sẽ bị xoá khỏi danh sách và ngừng áp dụng cho các đợt đồng bộ tiếp theo.</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" id="cancelConfirm">Cancel</button>
+      <button class="btn" id="confirmDeleteBtn" style="background:var(--danger);color:#fff">Xoá rule</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10-3-3"/></svg>
+  <span id="toast-text">Saved</span>
+</div>
+<script>
+/* ================= DATA DICTIONARIES ================= */
+var BENEFIT_UNIT_MAP = {
+  'Thưởng Tháng 13': 'Tháng lương',
+  'Hỗ trợ xăng xe': 'Đồng',
+  'Hỗ trợ ăn trưa': 'Đồng',
+  'Hỗ trợ nhà ở': 'Đồng',
+  'Hỗ trợ điện thoại cho Sale': 'Chiếc',
+  'Hỗ trợ đi lại': 'Đồng',
+  'Nghỉ mát': 'Lần',
+  'Khám sức khỏe định kỳ': 'Lần',
+  'FPT Care – Gói sức khỏe': 'Gói'
+};
+var BENEFIT_ITEM_NAMES = Object.keys(BENEFIT_UNIT_MAP);
+
+var THEN_TIEUCHI = [
+  {name:'Tổng lương', code:'TT_PR_ABCD_Salary'},
+  {name:'Lương cơ bản', code:'TT_INS_Base_Salary'},
+  {name:'Số năm công tác', code:'TT_HR_YearsOfService'},
+  {name:'Cấp bậc', code:'TT_HR_JobLevel'},
+  {name:'Loại hợp đồng', code:'TT_PR_ContractType'},
+  {name:'Tỷ lệ hoàn thành Moocs', code:'TT_HR_MoocsCompletionRate'}
+];
+
+var IF_OPTGROUP_HTML = ''
+  + '<optgroup label="Tiêu chí hệ thống – Element (PR_105)">'
+  +   '<option>Cấp chức danh (Career Level)</option>'
+  +   '<option>Loại hợp đồng (Contract Type)</option>'
+  +   '<option>Phòng ban (Department)</option>'
+  +   '<option>Loại nhân viên (Employee Type)</option>'
+  +   '<option>Địa điểm làm việc (Work Location)</option>'
+  +   '<option>Giới tính (Gender)</option>'
+  +   '<option>Tình trạng hôn nhân (Marital Status)</option>'
+  +   '<option>Công ty (Company)</option>'
+  +   '<option>Ngày hiệu lực hợp đồng</option>'
+  + '</optgroup>';
+
+var EX_OPTGROUP_HTML = ''
+  + '<optgroup label="Tiêu chí hệ thống – Element (PR_105)">'
+  +   '<option>Đang nghỉ thai sản (Maternity Leave)</option>'
+  +   '<option>Đang nghỉ không lương</option>'
+  +   '<option>Trạng thái hợp đồng = Đã nghỉ việc</option>'
+  +   '<option>Ngày hiệu lực hợp đồng</option>'
+  + '</optgroup>'
+  + '<optgroup label="Tiêu chí tính toán – Element Rule (PR_039)">'
+  +   '<option>Số ngày công thực tế trong năm (Element Rule)</option>'
+  + '</optgroup>';
+
+/* Tiêu chí C&B — nguồn từ màn "Quản lý Parameter" (Loại dữ liệu True/False hoặc Value) */
+var CNB_OPTGROUP_HTML = ''
+  + '<optgroup label="Tiêu chí C&amp;B – Parameter (Quản lý Parameter)">'
+  +   '<option>Hoàn thành học Moocs</option>'
+  +   '<option>Đăng ký xe ô tô</option>'
+  +   '<option>KPI loại B</option>'
+  +   '<option>KPI loại C</option>'
+  +   '<option>KPI loại D</option>'
+  +   '<option>Số doanh thu</option>'
+  + '</optgroup>';
+
+/* ================= CƠ CẤU TỔ CHỨC (Company → Legal Entity → Business Unit → Division →
+   Department → Pay Group) — cascade: mỗi cấp chỉ mở khoá và có option khi cấp cha đã chọn.
+   Để trống 1 cấp nghĩa là Rule áp dụng cho TẤT CẢ các đơn vị con của cấp cha gần nhất đã chọn. */
+var ORG_HIERARCHY = {
+  'FPT': {
+    legalEntities: {
+      'Công ty CP FPT': {
+        businessUnits: {
+          'Khối Vận hành (COO)': {
+            divisions: {
+              'Ban Hạ tầng': {
+                departments: {
+                  'Phòng Vận hành Hệ thống': {payGroups:['Monthly Payroll VN']},
+                  'Phòng An ninh Mạng': {payGroups:['Monthly Payroll VN']}
+                }
+              },
+              'Ban Quản lý Toà nhà': {
+                departments: {
+                  'Phòng Quản lý Cơ sở vật chất': {payGroups:['Monthly Payroll VN']}
+                }
+              }
+            }
+          },
+          'Khối Nhân sự (HR)': {
+            divisions: {
+              'Ban C&B': {
+                departments: {
+                  'Phòng Tiền lương': {payGroups:['Monthly Payroll VN']},
+                  'Phòng Phúc lợi': {payGroups:['Monthly Payroll VN']}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  'FPT IS': {
+    legalEntities: {
+      'Công ty TNHH Hệ thống Thông tin FPT': {
+        businessUnits: {
+          'Khối Giải pháp Chính phủ': {
+            divisions: {
+              'Ban Giải pháp Số hoá': {
+                departments: {
+                  'Phòng Phát triển Giải pháp': {payGroups:['Monthly Payroll VN']}
+                }
+              }
+            }
+          },
+          'Khối Giải pháp Doanh nghiệp': {
+            divisions: {
+              'Ban ERP': {
+                departments: {
+                  'Phòng Triển khai ERP': {payGroups:['Monthly Payroll VN']}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  'FSOFT': {
+    legalEntities: {
+      'Công ty TNHH Phần mềm FPT': {
+        businessUnits: {
+          'FSU1 (Japan)': {
+            divisions: {
+              'Division 1': {
+                departments: {
+                  'DevTeam JP-01': {payGroups:['Monthly Payroll VN','Monthly Payroll JP']}
+                }
+              }
+            }
+          },
+          'FSU2 (APAC)': {
+            divisions: {
+              'Division APAC': {
+                departments: {
+                  'DevTeam APAC-01': {payGroups:['Monthly Payroll VN']}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+};
+var ORG_LEVELS = [
+  {id:'orgCompany', key:'company', placeholder:'Chọn Company'},
+  {id:'orgLegalEntity', key:'legalEntity', placeholder:'Chọn Legal Entity'},
+  {id:'orgBusinessUnit', key:'businessUnit', placeholder:'Chọn Business Unit'},
+  {id:'orgDivision', key:'division', placeholder:'Chọn Division'},
+  {id:'orgDepartment', key:'department', placeholder:'Chọn Department'},
+  {id:'orgPayGroup', key:'payGroup', placeholder:'Chọn Pay Group'}
+];
+function orgChildrenOf(levelIdx, path){
+  // path: mảng giá trị đã chọn từ level 0 .. levelIdx-1
+  if(levelIdx === 0) return Object.keys(ORG_HIERARCHY);
+  var node = ORG_HIERARCHY[path[0]];
+  if(!node) return [];
+  if(levelIdx === 1) return Object.keys(node.legalEntities || {});
+  node = node.legalEntities[path[1]];
+  if(!node) return [];
+  if(levelIdx === 2) return Object.keys(node.businessUnits || {});
+  node = node.businessUnits[path[2]];
+  if(!node) return [];
+  if(levelIdx === 3) return Object.keys(node.divisions || {});
+  node = node.divisions[path[3]];
+  if(!node) return [];
+  if(levelIdx === 4) return Object.keys(node.departments || {});
+  node = node.departments[path[4]];
+  if(!node) return [];
+  if(levelIdx === 5) return node.payGroups || [];
+  return [];
+}
+function orgCurrentPath(){
+  return ORG_LEVELS.map(function(lv){ return document.getElementById(lv.id).value; });
+}
+function orgPopulateOptions(levelIdx){
+  var path = orgCurrentPath();
+  var lv = ORG_LEVELS[levelIdx];
+  var sel = document.getElementById(lv.id);
+  var options = orgChildrenOf(levelIdx, path);
+  sel.innerHTML = '<option value="">' + lv.placeholder + '</option>'
+    + options.map(function(o){ return '<option>'+o+'</option>'; }).join('');
+}
+function orgOnChange(levelIdx){
+  var nextIdx = levelIdx + 1;
+  if(nextIdx < ORG_LEVELS.length){
+    var currentVal = document.getElementById(ORG_LEVELS[levelIdx].id).value;
+    var nextSel = document.getElementById(ORG_LEVELS[nextIdx].id);
+    if(currentVal){
+      nextSel.disabled = false;
+      orgPopulateOptions(nextIdx);
+    } else {
+      nextSel.disabled = true;
+      nextSel.innerHTML = '<option value="">' + ORG_LEVELS[nextIdx].placeholder + '</option>';
+    }
+  }
+  for(var i = nextIdx + 1; i < ORG_LEVELS.length; i++){
+    var sel = document.getElementById(ORG_LEVELS[i].id);
+    sel.innerHTML = '<option value="">' + ORG_LEVELS[i].placeholder + '</option>';
+    sel.disabled = true;
+  }
+}
+function orgInitCompanyOptions(){
+  var sel = document.getElementById('orgCompany');
+  sel.innerHTML = '<option value="">Chọn Company</option>'
+    + Object.keys(ORG_HIERARCHY).map(function(c){ return '<option>'+c+'</option>'; }).join('');
+}
+function orgResetAll(){
+  orgInitCompanyOptions();
+  document.getElementById('orgCompany').value = '';
+  for(var i = 1; i < ORG_LEVELS.length; i++){
+    var sel = document.getElementById(ORG_LEVELS[i].id);
+    sel.innerHTML = '<option value="">' + ORG_LEVELS[i].placeholder + '</option>';
+    sel.disabled = true;
+  }
+}
+function orgSetPath(values){
+  orgResetAll();
+  document.getElementById('orgCompany').value = values.company || '';
+  for(var i = 1; i < ORG_LEVELS.length; i++){
+    var parentVal = document.getElementById(ORG_LEVELS[i-1].id).value;
+    if(!parentVal) break;
+    var sel = document.getElementById(ORG_LEVELS[i].id);
+    sel.disabled = false;
+    orgPopulateOptions(i);
+    sel.value = values[ORG_LEVELS[i].key] || '';
+    if(!sel.value) break;
+  }
+}
+function orgGetPath(){
+  var out = {};
+  ORG_LEVELS.forEach(function(lv){ out[lv.key] = document.getElementById(lv.id).value; });
+  return out;
+}
+function formatScopeText(rule){
+  var chain = [rule.company, rule.legalEntity, rule.businessUnit, rule.division, rule.department, rule.payGroup].filter(function(v){ return !!v; });
+  return chain.length ? chain.join(' › ') : 'Toàn Tập đoàn (không giới hạn)';
+}
+ORG_LEVELS.forEach(function(lv, idx){
+  document.getElementById(lv.id).addEventListener('change', function(){ orgOnChange(idx); });
+});
+
+/* ================= SAMPLE RULES (logically linked to earlier meeting scenario) ================= */
+var RULES = [
+  {
+    id:'r1', code:'CB_RULE_THANG13_ALL', name:'Thưởng Tháng 13 – Toàn thể nhân viên',
+    category:'Quy tắc thưởng Tháng 13', effDate:'01/01/2026',
+    company:'', legalEntity:'', businessUnit:'', division:'', department:'', payGroup:'',
+    freq:'Một lần / năm', owner:'Nguyen Viet Hoang',
+    status:'active', updatedAt:'26/07/2026 09:44',
+    scheduleSummary:'Recurring · Weekly · Bắt đầu 03/08/2026 09:00 · Kết thúc 03/08/2027',
+    clusters:[
+      { name:'Nhân viên hợp đồng không xác định thời hạn — hưởng đủ', priority:'1', logic:'AND',
+        conditions:[{field:'Loại hợp đồng (Contract Type)', op:'IN', val:'Không xác định thời hạn'}],
+        exclusionOn:true, exclLogic:'OR',
+        exclusions:[{field:'Đang nghỉ thai sản (Maternity Leave)', op:'=', val:'Có'}],
+        then:[{mode:'benefit', benefit:'Thưởng Tháng 13', value:'1'}]
+      },
+      { name:'Nhân viên hợp đồng có thời hạn — thưởng theo tỷ lệ hoàn thành Moocs', priority:'2', logic:'AND',
+        conditions:[
+          {field:'Loại hợp đồng (Contract Type)', op:'IN', val:'Xác định thời hạn', source:'system'},
+          {field:'Hoàn thành học Moocs', op:'=', val:'True', source:'cnb'}
+        ],
+        exclusionOn:false, exclLogic:'OR', exclusions:[],
+        then:[{mode:'formula', formula:'return TT_PR_ABCD_Salary * TT_HR_MoocsCompletionRate;'}]
+      }
+    ]
+  },
+  {
+    id:'r2', code:'CB_RULE_FPTCARE_LEVEL', name:'FPT Care theo Level',
+    category:'Quy tắc hưởng FPT Care theo Level', effDate:'01/01/2026',
+    company:'FPT', legalEntity:'', businessUnit:'', division:'', department:'', payGroup:'',
+    freq:'Hằng tháng', owner:'Nguyen Viet Hoang',
+    status:'active', updatedAt:'20/07/2026 14:10',
+    scheduleSummary:'Recurring · Monthly · Bắt đầu 01/01/2026 02:00 · Kết thúc —',
+    clusters:[
+      { name:'Cấp bậc từ Manager trở lên', priority:'1', logic:'AND',
+        conditions:[{field:'Cấp chức danh (Career Level)', op:'IN', val:'Manager, Senior Manager, Director'}],
+        exclusionOn:false, exclLogic:'OR', exclusions:[],
+        then:[{mode:'benefit', benefit:'FPT Care – Gói sức khỏe', value:'1'}]
+      }
+    ]
+  },
+  {
+    id:'r3', code:'CB_RULE_NGHIMAT_ALL', name:'Nghỉ mát hàng năm',
+    category:'Quy tắc nghỉ mát hàng năm', effDate:'01/06/2026',
+    company:'FSOFT', legalEntity:'Công ty TNHH Phần mềm FPT', businessUnit:'', division:'', department:'', payGroup:'',
+    freq:'Một lần / năm', owner:'Tran Thi Nghi',
+    status:'draft', updatedAt:'18/07/2026 11:02',
+    scheduleSummary:'Manual — chạy thủ công',
+    clusters:[
+      { name:'Nhân viên chính thức', priority:'1', logic:'AND',
+        conditions:[{field:'Loại hợp đồng (Contract Type)', op:'IN', val:'Không xác định thời hạn'}],
+        exclusionOn:false, exclLogic:'OR', exclusions:[],
+        then:[{mode:'benefit', benefit:'Nghỉ mát', value:'1'}]
+      }
+    ]
+  },
+  {
+    id:'r4', code:'CB_RULE_KSK_ALL', name:'Khám sức khỏe định kỳ',
+    category:'Quy tắc khám sức khỏe định kỳ', effDate:'01/01/2026',
+    company:'FPT IS', legalEntity:'Công ty TNHH Hệ thống Thông tin FPT', businessUnit:'Khối Giải pháp Doanh nghiệp', division:'Ban ERP', department:'Phòng Triển khai ERP', payGroup:'Monthly Payroll VN',
+    freq:'Một lần / năm', owner:'Nguyen Viet Hoang',
+    status:'draft', updatedAt:'15/07/2026 08:30',
+    scheduleSummary:'Manual — chạy thủ công',
+    clusters:[
+      { name:'Toàn thể nhân viên chính thức', priority:'1', logic:'AND',
+        conditions:[{field:'Loại hợp đồng (Contract Type)', op:'IN', val:'Không xác định thời hạn'}],
+        exclusionOn:false, exclLogic:'OR', exclusions:[],
+        then:[{mode:'benefit', benefit:'Khám sức khỏe định kỳ', value:'1'}]
+      }
+    ]
+  }
+];
+
+var currentEditingRuleId = null;
+
+/* ================= SIDEBAR ================= */
+function toggleGroup(el){ el.parentElement.classList.toggle('expanded'); }
+
+/* ================= VIEW ROUTING ================= */
+function showView(name){
+  document.getElementById('viewList').classList.toggle('hidden', name !== 'list');
+  document.getElementById('viewDetail').classList.toggle('hidden', name !== 'detail');
+  document.getElementById('viewEditor').classList.toggle('show', name === 'editor');
+  window.scrollTo(0,0);
+}
+
+/* ================= TOAST ================= */
+function showToast(text){
+  document.getElementById('toast-text').textContent = text;
+  var t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 3200);
+}
+
+/* ================= SQL-like FORMULA HIGHLIGHTER ================= */
+function escapeHtmlText(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function highlightFormulaText(text){
+  var esc = escapeHtmlText(text);
+  var tokenRegex = /(--[^\n]*)|('[^']*'|"[^"]*")|\b(RETURN|IF|THEN|ELSE|AND|OR|NOT|NULL|CASE|WHEN|END|IN)\b|\b(TT_[A-Za-z0-9_]+)\b|\b(\d+(?:\.\d+)?)\b/gi;
+  esc = esc.replace(tokenRegex, function(match, comment, str, kw, field, num){
+    if(comment) return '<span class="tok-comment">'+comment+'</span>';
+    if(str) return '<span class="tok-string">'+str+'</span>';
+    if(kw) return '<span class="tok-keyword">'+kw+'</span>';
+    if(field) return '<span class="tok-field">'+field+'</span>';
+    if(num) return '<span class="tok-number">'+num+'</span>';
+    return match;
+  });
+  return esc.replace(/\n/g, '<br>');
+}
+function getCaretCharacterOffsetWithin(element){
+  var caretOffset = 0;
+  var sel = window.getSelection();
+  if(sel.rangeCount > 0){
+    var range = sel.getRangeAt(0);
+    var preCaretRange = range.cloneRange();
+    preCaretRange.selectNodeContents(element);
+    preCaretRange.setEnd(range.endContainer, range.endOffset);
+    caretOffset = preCaretRange.toString().length;
+  }
+  return caretOffset;
+}
+function setCaretPosition(element, offset){
+  var range = document.createRange();
+  var sel = window.getSelection();
+  var stack = [element];
+  var currentNode = null;
+  var found = false;
+  var charCount = 0;
+  while(stack.length > 0 && !found){
+    currentNode = stack.pop();
+    if(currentNode.nodeType === 3){
+      var nextCharCount = charCount + currentNode.length;
+      if(offset <= nextCharCount){
+        range.setStart(currentNode, offset - charCount);
+        range.collapse(true);
+        found = true;
+        break;
+      }
+      charCount = nextCharCount;
+    } else {
+      var children = currentNode.childNodes;
+      for(var i = children.length - 1; i >= 0; i--) stack.push(children[i]);
+    }
+  }
+  if(found){
+    sel.removeAllRanges();
+    sel.addRange(range);
+  } else {
+    range.selectNodeContents(element);
+    range.collapse(false);
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+}
+function applyHighlight(el){
+  var offset = getCaretCharacterOffsetWithin(el);
+  var text = el.innerText || el.textContent || '';
+  el.innerHTML = highlightFormulaText(text);
+  setCaretPosition(el, offset);
+}
+function insertAtCaret(el, text){
+  el.focus();
+  var sel = window.getSelection();
+  var range;
+  if(sel.rangeCount === 0 || !el.contains(sel.getRangeAt(0).startContainer)){
+    range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+  } else {
+    range = sel.getRangeAt(0);
+  }
+  range.deleteContents();
+  var node = document.createTextNode(text);
+  range.insertNode(node);
+  range.setStartAfter(node);
+  range.collapse(true);
+  sel.removeAllRanges();
+  sel.addRange(range);
+  applyHighlight(el);
+}
+
+/* ================= OPTION HTML BUILDERS ================= */
+function opOptionsHtml(selected){
+  var ops = ['=','!=','>','>=','<','<=','IN'];
+  selected = selected || '=';
+  return ops.map(function(o){
+    return '<option value="'+o+'"'+(o===selected?' selected':'')+'>'+o+'</option>';
+  }).join('');
+}
+function ifFieldOptionsHtml(selectedText, source){
+  var html = (source === 'cnb') ? CNB_OPTGROUP_HTML : IF_OPTGROUP_HTML;
+  if(selectedText) html = html.replace('<option>'+selectedText+'</option>', '<option selected>'+selectedText+'</option>');
+  return html;
+}
+function exFieldOptionsHtml(selectedText, source){
+  var html = (source === 'cnb') ? CNB_OPTGROUP_HTML : EX_OPTGROUP_HTML;
+  if(selectedText) html = html.replace('<option>'+selectedText+'</option>', '<option selected>'+selectedText+'</option>');
+  return html;
+}
+function benefitOptionsHtml(selectedName){
+  return BENEFIT_ITEM_NAMES.map(function(b){
+    return '<option'+(b===selectedName?' selected':'')+'>'+b+'</option>';
+  }).join('');
+}
+function trashIconSvg(){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+}
+function plusIconSvg(){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>';
+}
+
+/* ================= TIÊU CHÍ SOURCE PICKER (popup từ nút "Thêm điều kiện") ================= */
+function closeSourceMenu(){
+  var existing = document.querySelector('.tc-source-menu');
+  if(existing) existing.remove();
+  document.removeEventListener('mousedown', onDocMouseDownCloseMenu, true);
+}
+function onDocMouseDownCloseMenu(e){
+  var menu = document.querySelector('.tc-source-menu');
+  if(menu && !menu.contains(e.target)) closeSourceMenu();
+}
+function showSourceMenu(anchorEl, onPick){
+  closeSourceMenu();
+  var rect = anchorEl.getBoundingClientRect();
+  var menu = document.createElement('div');
+  menu.className = 'tc-source-menu';
+  menu.style.top = (rect.bottom + window.scrollY + 6) + 'px';
+  menu.style.left = (rect.left + window.scrollX) + 'px';
+  menu.innerHTML = ''
+    + '<div class="tc-source-item" data-source="system">'
+    +   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg>'
+    +   '<div><div class="tc-source-name">Tiêu chí hệ thống</div><div class="tc-source-desc">Cấp chức danh, Loại hợp đồng, Phòng ban...</div></div>'
+    + '</div>'
+    + '<div class="tc-source-item" data-source="cnb">'
+    +   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>'
+    +   '<div><div class="tc-source-name">Tiêu chí C&amp;B</div><div class="tc-source-desc">Parameter từ Quản lý Parameter (Moocs, KPI, Doanh thu...)</div></div>'
+    + '</div>';
+  document.body.appendChild(menu);
+  menu.addEventListener('click', function(e){
+    var item = e.target.closest('.tc-source-item');
+    if(!item) return;
+    var source = item.getAttribute('data-source');
+    closeSourceMenu();
+    onPick(source);
+  });
+  setTimeout(function(){ document.addEventListener('mousedown', onDocMouseDownCloseMenu, true); }, 0);
+}
+
+/* ================= ROW / THEN-ITEM MARKUP ================= */
+function ifRowHtml(cond, idx){
+  cond = cond || {field:'', op:'=', val:''};
+  var source = cond.source === 'cnb' ? 'cnb' : 'system';
+  var tagText = source === 'cnb' ? 'Tiêu chí C&amp;B' : 'Tiêu chí hệ thống';
+  var isFirst = !idx;
+  var logic = cond.logic === 'OR' ? 'OR' : 'AND';
+  var connectorCell = isFirst
+    ? '<span class="row-connector-empty">—</span>'
+    : '<div class="logic-toggle-sm"><div class="lt-opt-sm andBtn'+(logic==='AND'?' sel':'')+'">AND</div><div class="lt-opt-sm orBtn'+(logic==='OR'?' sel':'')+'">OR</div></div>';
+  return '<tr>'
+    + '<td class="connector-cell">'+connectorCell+'</td>'
+    + '<td class="tc-cell"><div class="tc-field tc-'+source+'"><span class="tc-tag">'+tagText+'</span><select class="ifField" data-source="'+source+'">'+ifFieldOptionsHtml(cond.field, source)+'</select></div></td>'
+    + '<td><select class="ifOp">'+opOptionsHtml(cond.op)+'</select></td>'
+    + '<td><input type="text" class="ifVal" placeholder="Nhập giá trị" value="'+(cond.val||'')+'"></td>'
+    + '<td><button class="del-btn ifDel" title="Xoá tiêu chí này">'+trashIconSvg()+'</button></td>'
+    + '</tr>';
+}
+function exRowHtml(excl, idx){
+  excl = excl || {field:'', op:'=', val:''};
+  var source = excl.source === 'cnb' ? 'cnb' : 'system';
+  var tagText = source === 'cnb' ? 'Tiêu chí C&amp;B' : 'Tiêu chí hệ thống';
+  var isFirst = !idx;
+  var logic = excl.logic === 'OR' ? 'OR' : 'AND';
+  var connectorCell = isFirst
+    ? '<span class="row-connector-empty">—</span>'
+    : '<div class="logic-toggle-sm"><div class="lt-opt-sm excl andBtn'+(logic==='AND'?' sel':'')+'">AND</div><div class="lt-opt-sm excl orBtn'+(logic==='OR'?' sel':'')+'">OR</div></div>';
+  return '<tr>'
+    + '<td class="connector-cell">'+connectorCell+'</td>'
+    + '<td class="tc-cell"><div class="tc-field tc-'+source+'"><span class="tc-tag">'+tagText+'</span><select class="exField" data-source="'+source+'">'+exFieldOptionsHtml(excl.field, source)+'</select></div></td>'
+    + '<td><select class="exOp">'+opOptionsHtml(excl.op)+'</select></td>'
+    + '<td><input type="text" class="exVal" placeholder="Nhập giá trị" value="'+(excl.val||'')+'"></td>'
+    + '<td><button class="del-btn exDel" title="Xoá điều kiện loại trừ">'+trashIconSvg()+'</button></td>'
+    + '</tr>';
+}
+/* Sau khi xoá 1 dòng điều kiện, dòng đầu tiên còn lại (nếu có) không cần connector AND/OR
+   nữa (không có dòng nào phía trước để kết hợp); các dòng còn lại giữ nguyên lựa chọn cũ. */
+function fixFirstRowConnector(tbodyEl){
+  if(!tbodyEl) return;
+  var rows = tbodyEl.querySelectorAll('tr');
+  rows.forEach(function(r, i){
+    var cell = r.querySelector('.connector-cell');
+    if(!cell) return;
+    if(i === 0){
+      cell.innerHTML = '<span class="row-connector-empty">—</span>';
+    } else if(cell.querySelector('.row-connector-empty')){
+      var exclFlag = r.querySelector('.exField') ? ' excl' : '';
+      cell.innerHTML = '<div class="logic-toggle-sm"><div class="lt-opt-sm'+exclFlag+' andBtn sel">AND</div><div class="lt-opt-sm'+exclFlag+' orBtn">OR</div></div>';
+    }
+  });
+}
+function thenItemMarkup(data){
+  data = data || {mode:'benefit', benefit: BENEFIT_ITEM_NAMES[0], value:''};
+  var mode = data.mode || 'benefit';
+  var ddItemsHtml = THEN_TIEUCHI.map(function(t){
+    return '<div class="formula-dd-item" data-code="'+t.code+'"><div>'+t.name+'</div><code>('+t.code+')</code></div>';
+  }).join('');
+  var unit = mode === 'benefit' ? (BENEFIT_UNIT_MAP[data.benefit] || '—') : '—';
+  var formulaHtml = (mode === 'formula' && data.formula) ? highlightFormulaText(data.formula) : '';
+  return ''
+    + '<div class="then-item" data-mode="'+mode+'">'
+    +   '<div class="then-item-row">'
+    +     '<div class="fg then-attr-fg"><label>Thuộc tính kết quả</label>'
+    +       '<select class="thenAttr">'
+    +         '<option value="benefit"'+(mode==='benefit'?' selected':'')+'>Khoản hỗ trợ/đãi ngộ</option>'
+    +         '<option value="formula"'+(mode==='formula'?' selected':'')+'>Công thức</option>'
+    +       '</select>'
+    +     '</div>'
+    +     '<div class="then-mode then-mode-benefit" style="display:'+(mode==='benefit'?'block':'none')+'">'
+    +       '<div class="benefit-row-inline">'
+    +         '<div class="fg"><label>Chọn khoản hỗ trợ/đãi ngộ</label><select class="thenBenefitItem">'+benefitOptionsHtml(data.benefit)+'</select></div>'
+    +         '<div class="fg"><label>Giá trị</label><input type="text" class="thenBenefitValue" placeholder="Nhập giá trị" value="'+(data.value||'')+'"></div>'
+    +         '<div class="fg"><label>Đơn vị</label><div class="unit-label thenUnitLabel">'+unit+'</div></div>'
+    +       '</div>'
+    +     '</div>'
+    +     '<div class="then-mode then-mode-formula" style="display:'+(mode==='formula'?'block':'none')+'">'
+    +       '<div class="fg" style="margin-bottom:0"><label>&nbsp;</label>'
+    +         '<div class="formula-wrap">'
+    +           '<div class="formula-editor" contenteditable="true" data-placeholder="VD: return TT_PR_ABCD_Salary * 0.1;">'+formulaHtml+'</div>'
+    +           '<button type="button" class="formula-add-btn" title="Chèn tiêu chí">'+plusIconSvg()+'</button>'
+    +           '<div class="formula-dropdown">'+ddItemsHtml+'</div>'
+    +         '</div>'
+    +       '</div>'
+    +       '<div class="formula-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg> Nhấn (+) để chèn nhanh tiêu chí, hoặc gõ tự do (VD: return 1;)</div>'
+    +     '</div>'
+    +   '</div>'
+    + '</div>';
+}
+
+/* ================= CLUSTER MARKUP ================= */
+function clusterMarkup(data, idx){
+  data = data || {};
+  var name = data.name || '';
+  var priority = data.priority || (idx+1);
+  var conditions = (data.conditions && data.conditions.length) ? data.conditions : [{field:'', op:'=', val:''}];
+  var exclusionOn = !!data.exclusionOn;
+  var exclusions = data.exclusions || [];
+  // Chỉ cho phép 01 THEN trên mỗi cụm điều kiện; dữ liệu cũ có nhiều THEN thì chỉ hiển thị THEN đầu tiên.
+  var thenList = (data.then && data.then.length) ? [data.then[0]] : [{mode:'benefit', benefit: BENEFIT_ITEM_NAMES[0], value:''}];
+
+  var condRows = conditions.map(ifRowHtml).join('');
+  var exclRows = exclusions.map(exRowHtml).join('');
+  var thenItems = thenList.map(thenItemMarkup).join('');
+
+  return ''
+    + '<div class="cluster" data-idx="'+idx+'">'
+    +   '<div class="cluster-head">'
+    +     '<svg style="width:15px;height:15px;color:var(--blue);flex-shrink:0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h7l-1 8 11-14h-7l1-8Z"/></svg>'
+    +     '<input type="text" class="clusterName" placeholder="Cụm điều kiện '+(idx+1)+' — đặt tên (tuỳ chọn)" value="'+name+'">'
+    +     '<div class="cluster-priority"><label>Số thứ tự</label><input type="number" class="clusterPriority" min="1" value="'+priority+'" title="Số thứ tự / độ ưu tiên của cụm điều kiện này"></div>'
+    +     '<button class="del-btn clusterDel" title="Xoá cụm điều kiện này">'+trashIconSvg()+'</button>'
+    +   '</div>'
+    +   '<div class="cluster-body">'
+
+    +     '<div class="sub-section sub-if">'
+    +       '<div class="sub-section-head">'
+    +         '<svg class="sh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3Z"/></svg>'
+    +         '<span>Điều kiện áp dụng (IF)</span>'
+    +       '</div>'
+    +       '<div class="sub-section-body">'
+    +         '<table class="cond-table">'
+    +           '<thead><tr><th style="width:9%">Kết hợp</th><th style="width:31%">Tiêu chí</th><th style="width:14%">Toán tử</th><th style="width:32%">Giá trị</th><th style="width:14%"></th></tr></thead>'
+    +           '<tbody class="condBody">'+condRows+'</tbody>'
+    +         '</table>'
+    +         '<div class="add-row-btn"><button class="btn btn-sm addIfRow">'+plusIconSvg()+' Thêm điều kiện</button></div>'
+    +       '</div>'
+    +     '</div>'
+
+    +     '<div class="sub-section sub-excl">'
+    +       '<div class="sub-section-head">'
+    +         '<svg class="sh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m4.9 4.9 14.2 14.2"/></svg>'
+    +         '<span>Trường hợp loại trừ (Exclusion)</span>'
+    +       '</div>'
+    +       '<div class="sub-section-body">'
+    +         '<div class="excl-toggle-row">'
+    +           '<span>Loại trừ nhân viên thỏa điều kiện dưới đây</span>'
+    +           '<label class="switch"><input type="checkbox" class="exclToggle"'+(exclusionOn?' checked':'')+'><span class="slider"></span></label>'
+    +         '</div>'
+    +         '<div class="excl-box'+(exclusionOn?' show':'')+'">'
+    +           '<table class="cond-table">'
+    +             '<thead><tr><th style="width:9%">Kết hợp</th><th style="width:31%">Tiêu chí</th><th style="width:14%">Toán tử</th><th style="width:32%">Giá trị</th><th style="width:14%"></th></tr></thead>'
+    +             '<tbody class="exclBody">'+exclRows+'</tbody>'
+    +           '</table>'
+    +           '<div class="add-row-btn"><button class="btn btn-sm addExclRow">'+plusIconSvg()+' Thêm điều kiện loại trừ</button></div>'
+    +         '</div>'
+    +       '</div>'
+    +     '</div>'
+
+    +     '<div class="sub-section sub-then">'
+    +       '<div class="sub-section-head">'
+    +         '<svg class="sh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2 3 14h7l-1 8 11-14h-7l1-8Z"/></svg>'
+    +         '<span>Kết quả áp dụng (THEN)</span>'
+    +       '</div>'
+    +       '<div class="sub-section-body">'
+    +         '<div class="thenList">'+thenItems+'</div>'
+    +       '</div>'
+    +     '</div>'
+
+    +   '</div>'
+    + '</div>';
+}
+
+function refreshClusterNumbering(){
+  var clusters = document.querySelectorAll('#clustersContainer .cluster');
+  clusters.forEach(function(c){
+    var delBtn = c.querySelector('.clusterDel');
+    delBtn.style.visibility = clusters.length > 1 ? 'visible' : 'hidden';
+  });
+}
+function renderClusters(clustersData){
+  var container = document.getElementById('clustersContainer');
+  container.innerHTML = clustersData.map(function(c, i){ return clusterMarkup(c, i); }).join('');
+  refreshClusterNumbering();
+  refreshAI();
+}
+
+/* ================= AI DESCRIPTION (shared by editor panel + detail view) ================= */
+function fieldClean(f){ return (f||'').replace(/\s*\(.*?\)/g, '').trim(); }
+function opText(op){
+  var m = {'=':'là', '!=':'khác', '>':'lớn hơn', '>=':'từ', '<':'nhỏ hơn', '<=':'tối đa', 'IN':'thuộc nhóm'};
+  return m[op] || op;
+}
+function extractClusterData(clusterEl){
+  var nameInput = clusterEl.querySelector('.clusterName');
+  var priorityInput = clusterEl.querySelector('.clusterPriority');
+  var conditions = [];
+  clusterEl.querySelectorAll('.condBody tr').forEach(function(r, i){
+    var f = r.querySelector('.ifField'), op = r.querySelector('.ifOp'), v = r.querySelector('.ifVal');
+    if(!f || !v) return;
+    var val = v.value.trim();
+    if(!val) return;
+    var rowLogic = 'AND';
+    if(i > 0){
+      var orBtn = r.querySelector('.orBtn');
+      rowLogic = (orBtn && orBtn.classList.contains('sel')) ? 'OR' : 'AND';
+    }
+    conditions.push({field: f.options[f.selectedIndex].text, op: op.value, val: val, source: f.getAttribute('data-source') || 'system', logic: rowLogic});
+  });
+  var exclusionOn = clusterEl.querySelector('.exclToggle').checked;
+  var exclusions = [];
+  clusterEl.querySelectorAll('.exclBody tr').forEach(function(r, i){
+    var f = r.querySelector('.exField'), op = r.querySelector('.exOp'), v = r.querySelector('.exVal');
+    if(!f || !v) return;
+    var val = v.value.trim();
+    if(!val) return;
+    var rowLogic = 'AND';
+    if(i > 0){
+      var orBtn2 = r.querySelector('.orBtn');
+      rowLogic = (orBtn2 && orBtn2.classList.contains('sel')) ? 'OR' : 'AND';
+    }
+    exclusions.push({field: f.options[f.selectedIndex].text, op: op.value, val: val, source: f.getAttribute('data-source') || 'system', logic: rowLogic});
+  });
+  var then = [];
+  clusterEl.querySelectorAll('.then-item').forEach(function(item){
+    var attrSel = item.querySelector('.thenAttr');
+    var mode = attrSel.value;
+    if(mode === 'benefit'){
+      var bSel = item.querySelector('.thenBenefitItem');
+      var bVal = item.querySelector('.thenBenefitValue');
+      then.push({mode:'benefit', benefit: bSel.options[bSel.selectedIndex].text, value: bVal.value.trim()});
+    } else {
+      var editorEl = item.querySelector('.formula-editor');
+      then.push({mode:'formula', formula: (editorEl.innerText || editorEl.textContent || '').trim()});
+    }
+  });
+  return {
+    name: nameInput ? nameInput.value.trim() : '',
+    priority: priorityInput ? (priorityInput.value || '1') : '1',
+    conditions: conditions,
+    exclusionOn: exclusionOn, exclusions: exclusions,
+    then: then
+  };
+}
+function describeCluster(data, idx){
+  var conds = data.conditions || [];
+  var condConnectors = conds.map(function(c){ return c.logic === 'OR' ? 'OR' : 'AND'; });
+  var allSameConn = condConnectors.length <= 2 ? true : condConnectors.slice(2).every(function(l){ return l === condConnectors[1]; });
+  var uniformLogic = conds.length <= 1 ? 'AND' : (allSameConn ? condConnectors[1] : null);
+  var logicWord = uniformLogic === 'OR' ? 'thỏa ít nhất một trong các điều kiện sau'
+    : (uniformLogic === 'AND' ? 'đồng thời thỏa tất cả các điều kiện sau' : 'thỏa các điều kiện sau (kết hợp AND/OR xen kẽ)');
+  var condTexts = conds.map(function(c){
+    return 'có <b>' + fieldClean(c.field) + '</b> ' + opText(c.op) + ' <b>' + c.val + '</b>';
+  });
+  var thenParts = (data.then||[]).map(function(t){
+    if(t.mode === 'benefit'){
+      var unit = BENEFIT_UNIT_MAP[t.benefit] || '';
+      var valTxt = t.value ? (t.value + (unit ? ' ' + unit : '')) : '';
+      return '<b>' + t.benefit + '</b>' + (valTxt ? ': <span class="ai-hl">' + valTxt + '</span>' : '');
+    } else {
+      return 'giá trị tính theo công thức: <code>' + escapeHtmlText(t.formula || '') + '</code>';
+    }
+  });
+  var label = 'Cụm điều kiện ' + (idx+1) + (data.name ? ' — ' + data.name : '') + (data.priority ? ' <span class="ai-hl">[Số thứ tự ' + data.priority + ']</span>' : '');
+  var html = '<div class="ai-cluster-label">' + label + '</div>';
+  if(condTexts.length === 0){
+    html += '<div class="ai-sentence" style="color:var(--text-muted);font-style:italic">Chưa có điều kiện nào được thiết lập cho cụm này.</div>';
+    return html;
+  }
+  var parts = condTexts.map(function(c,i){
+    if(i === 0) return c;
+    var conn = condConnectors[i] === 'OR' ? 'hoặc' : 'và';
+    return '<b>'+conn+'</b> ' + c;
+  });
+  var thenTxt = thenParts.length ? thenParts.join(', ') : '<i style="color:var(--text-muted)">chưa thiết lập kết quả</i>';
+  var mainSentence = 'Nhân viên ' + logicWord + ': ' + parts.join(' ') + ' → được cấp ' + thenTxt + '.';
+  html += '<div class="ai-sentence">' + mainSentence + '</div>';
+  if(data.exclusionOn && data.exclusions && data.exclusions.length > 0){
+    var exConnectors = data.exclusions.map(function(e){ return e.logic === 'OR' ? 'OR' : 'AND'; });
+    var eitems = data.exclusions.map(function(e, i){
+      var text = '<span class="ai-hl-red">' + fieldClean(e.field) + '</span> (' + opText(e.op) + ' ' + e.val + ')';
+      if(i === 0) return text;
+      return (exConnectors[i] === 'OR' ? 'hoặc' : 'và') + ' ' + text;
+    });
+    html += '<div class="ai-sentence">Tuy nhiên, nhân viên sẽ <b style="color:var(--danger)">KHÔNG</b> được hưởng nếu thuộc trường hợp loại trừ: ' + eitems.join(' ') + '.</div>';
+  }
+  return html;
+}
+function refreshAI(){
+  var html = '';
+  document.querySelectorAll('#clustersContainer .cluster').forEach(function(clusterEl, idx){
+    html += describeCluster(extractClusterData(clusterEl), idx);
+  });
+  if(!html) html = '<span style="color:var(--text-muted);font-style:italic">Chưa có cụm điều kiện nào. Hãy thêm ít nhất 1 cụm điều kiện.</span>';
+  document.getElementById('aiOut').innerHTML = html;
+}
+
+/* ================= DELEGATED EVENTS FOR CLUSTERS ================= */
+var clustersContainer = document.getElementById('clustersContainer');
+
+clustersContainer.addEventListener('click', function(e){
+  var t = e.target;
+  var andBtn = t.closest('.andBtn'), orBtn = t.closest('.orBtn');
+  if(andBtn){ var row0 = andBtn.closest('tr'); row0.querySelector('.andBtn').classList.add('sel'); row0.querySelector('.orBtn').classList.remove('sel'); refreshAI(); return; }
+  if(orBtn){ var row1 = orBtn.closest('tr'); row1.querySelector('.orBtn').classList.add('sel'); row1.querySelector('.andBtn').classList.remove('sel'); refreshAI(); return; }
+
+  var ifDel = t.closest('.ifDel');
+  if(ifDel){ var row = ifDel.closest('tr'); var condBody = ifDel.closest('.condBody'); if(row) row.remove(); fixFirstRowConnector(condBody); refreshAI(); return; }
+  var exDel = t.closest('.exDel');
+  if(exDel){ var row2 = exDel.closest('tr'); var exclBody = exDel.closest('.exclBody'); if(row2) row2.remove(); fixFirstRowConnector(exclBody); refreshAI(); return; }
+
+  var addIfRow = t.closest('.addIfRow');
+  if(addIfRow){
+    showSourceMenu(addIfRow, function(source){
+      var tbody = addIfRow.closest('.sub-section').querySelector('.condBody');
+      var idx = tbody.querySelectorAll('tr').length;
+      tbody.insertAdjacentHTML('beforeend', ifRowHtml({source:source}, idx));
+      refreshAI();
+    });
+    return;
+  }
+  var addExclRow = t.closest('.addExclRow');
+  if(addExclRow){
+    showSourceMenu(addExclRow, function(source){
+      var tbody2 = addExclRow.closest('.sub-section').querySelector('.exclBody');
+      var idx2 = tbody2.querySelectorAll('tr').length;
+      tbody2.insertAdjacentHTML('beforeend', exRowHtml({source:source}, idx2));
+      refreshAI();
+    });
+    return;
+  }
+
+
+  var clusterDel = t.closest('.clusterDel');
+  if(clusterDel){
+    var clusters = document.querySelectorAll('#clustersContainer .cluster');
+    if(clusters.length <= 1) return;
+    clusterDel.closest('.cluster').remove();
+    refreshClusterNumbering();
+    refreshAI();
+    return;
+  }
+
+  var formulaAddBtn = t.closest('.formula-add-btn');
+  if(formulaAddBtn){
+    e.stopPropagation();
+    var dd = formulaAddBtn.parentElement.querySelector('.formula-dropdown');
+    document.querySelectorAll('.formula-dropdown.show').forEach(function(o){ if(o!==dd) o.classList.remove('show'); });
+    dd.classList.toggle('show');
+    return;
+  }
+  var ddItem = t.closest('.formula-dd-item');
+  if(ddItem){
+    e.stopPropagation();
+    var wrap = ddItem.closest('.formula-wrap');
+    var editorEl2 = wrap.querySelector('.formula-editor');
+    insertAtCaret(editorEl2, ddItem.getAttribute('data-code'));
+    wrap.querySelector('.formula-dropdown').classList.remove('show');
+    refreshAI();
+    return;
+  }
+});
+
+clustersContainer.addEventListener('change', function(e){
+  var t = e.target;
+  if(t.classList.contains('exclToggle')){
+    var box = t.closest('.cluster').querySelector('.excl-box');
+    box.classList.toggle('show', t.checked);
+    refreshAI();
+    return;
+  }
+  if(t.classList.contains('thenAttr')){
+    var item = t.closest('.then-item');
+    var mode = t.value;
+    item.setAttribute('data-mode', mode);
+    item.querySelectorAll('.then-mode').forEach(function(m){ m.style.display='none'; });
+    var target = item.querySelector('.then-mode-' + mode);
+    if(target) target.style.display = 'block';
+    refreshAI();
+    return;
+  }
+  if(t.classList.contains('thenBenefitItem')){
+    var item2 = t.closest('.then-item');
+    var unitEl = item2.querySelector('.thenUnitLabel');
+    var bname = t.options[t.selectedIndex].text;
+    unitEl.textContent = BENEFIT_UNIT_MAP[bname] || '—';
+    refreshAI();
+    return;
+  }
+  if(t.matches('.ifField,.ifOp,.ifVal,.exField,.exOp,.exVal,.thenBenefitValue,.clusterName,.clusterPriority')){
+    refreshAI();
+  }
+});
+
+clustersContainer.addEventListener('input', function(e){
+  var t = e.target;
+  if(t.classList.contains('formula-editor')){ applyHighlight(t); refreshAI(); return; }
+  if(t.matches('.ifVal,.exVal,.thenBenefitValue,.clusterName,.clusterPriority')) refreshAI();
+});
+
+clustersContainer.addEventListener('keydown', function(e){
+  if(e.target.classList.contains('formula-editor') && e.key === 'Enter'){
+    e.preventDefault();
+    document.execCommand('insertLineBreak');
+  }
+});
+clustersContainer.addEventListener('paste', function(e){
+  if(e.target.classList.contains('formula-editor')){
+    e.preventDefault();
+    var text = (e.clipboardData || window.clipboardData).getData('text/plain');
+    document.execCommand('insertText', false, text);
+  }
+});
+document.addEventListener('click', function(e){
+  document.querySelectorAll('.formula-dropdown.show').forEach(function(dd){
+    if(!dd.parentElement.contains(e.target)) dd.classList.remove('show');
+  });
+});
+
+document.getElementById('btnAddCluster').onclick = function(){
+  var container = document.getElementById('clustersContainer');
+  var idx = container.querySelectorAll('.cluster').length;
+  container.insertAdjacentHTML('beforeend', clusterMarkup(null, idx));
+  refreshClusterNumbering();
+  refreshAI();
+};
+
+/* ================= LIST VIEW ================= */
+function badgeForStatus(status){
+  return status === 'active'
+    ? '<span class="badge badge-green">Active</span>'
+    : '<span class="badge badge-amber">Draft</span>';
+}
+function summarizeBenefit(rule){
+  var names = [];
+  var formulaCount = 0;
+  rule.clusters.forEach(function(c){
+    c.then.forEach(function(t){
+      if(t.mode === 'benefit' && names.indexOf(t.benefit) === -1) names.push(t.benefit);
+      if(t.mode === 'formula') formulaCount++;
+    });
+  });
+  var txt = names.join(', ') || '—';
+  if(formulaCount > 0) txt += ' (+' + formulaCount + ' công thức)';
+  return txt;
+}
+function renderRuleList(filter){
+  filter = (filter || '').trim().toLowerCase();
+  var rows = RULES.filter(function(r){
+    return !filter
+      || r.code.toLowerCase().indexOf(filter) > -1
+      || r.name.toLowerCase().indexOf(filter) > -1
+      || r.category.toLowerCase().indexOf(filter) > -1;
+  });
+  document.getElementById('rule-tbody').innerHTML = rows.map(function(r){
+    return '<tr>'
+      + '<td><input type="checkbox"></td>'
+      + '<td><span class="link" onclick="openDetail(\''+r.id+'\')">'+r.code+'</span></td>'
+      + '<td>'+r.name+'</td>'
+      + '<td>'+r.category+'</td>'
+      + '<td>'+summarizeBenefit(r)+'</td>'
+      + '<td>'+r.freq+'</td>'
+      + '<td>'+r.effDate+'</td>'
+      + '<td>'+badgeForStatus(r.status)+'</td>'
+      + '<td class="cell-muted">'+r.updatedAt+'</td>'
+      + '<td><div class="row-actions">'
+      +   '<button class="icon-btn-sm" title="Xem chi tiết" onclick="openDetail(\''+r.id+'\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg></button>'
+      +   '<button class="icon-btn-sm" title="Chỉnh sửa" onclick="openEdit(\''+r.id+'\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>'
+      + '</div></td>'
+      + '</tr>';
+  }).join('') || '<tr><td colspan="10" style="text-align:center;color:var(--text-muted);padding:32px;">No rule found.</td></tr>';
+  document.getElementById('list-count').textContent = '1 - ' + rows.length + ' of ' + RULES.length;
+}
+
+/* ================= DETAIL VIEW ================= */
+function openDetail(ruleId){
+  var rule = RULES.filter(function(r){ return r.id === ruleId; })[0];
+  if(!rule) return;
+  document.getElementById('d-title').textContent = rule.name;
+  document.getElementById('d-breadcrumb-name').textContent = rule.name;
+  var sb = document.getElementById('d-status-badge');
+  sb.className = 'badge ' + (rule.status === 'active' ? 'badge-green' : 'badge-amber');
+  sb.textContent = rule.status === 'active' ? 'Active' : 'Draft';
+  var kv = [
+    ['Mã rule', rule.code], ['Danh mục quy tắc', rule.category], ['Ngày hiệu lực', rule.effDate],
+    ['Phạm vi áp dụng', formatScopeText(rule)], ['Cập nhật lần cuối', rule.updatedAt]
+  ];
+  document.getElementById('d-general-kv').innerHTML = kv.map(function(p){
+    return '<div><label>'+p[0]+'</label><span>'+p[1]+'</span></div>';
+  }).join('');
+  var html = '';
+  rule.clusters.forEach(function(c, idx){ html += describeCluster(c, idx); });
+  document.getElementById('d-clusters-body').innerHTML = html;
+  document.getElementById('d-schedule-summary').textContent = rule.scheduleSummary || 'Manual — chạy thủ công';
+  document.getElementById('btnDetailEdit').onclick = function(){ openEdit(rule.id); };
+  showView('detail');
+}
+
+/* ================= EDITOR OPEN (CREATE / EDIT) ================= */
+function selectByText(id, text){
+  var sel = document.getElementById(id);
+  for(var i=0;i<sel.options.length;i++){
+    if(sel.options[i].text === text){ sel.selectedIndex = i; return; }
+  }
+}
+function setEditorBadge(status){
+  var b = document.getElementById('editorBadge');
+  if(status === 'active'){
+    b.style.background = '#E6F7EE'; b.style.color = '#1A7F4B';
+    b.innerHTML = '<svg style="width:10px;height:10px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg> Đang áp dụng';
+  } else {
+    b.style.background = '#FFF4E5'; b.style.color = '#B76E00';
+    b.innerHTML = '<svg style="width:10px;height:10px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Nháp';
+  }
+}
+function openCreate(){
+  currentEditingRuleId = null;
+  document.getElementById('editorTitle').textContent = 'Tạo mới Benefit Rule';
+  setEditorBadge('draft');
+  document.getElementById('editorDeleteBtn').style.display = 'none';
+  document.getElementById('editorSyncBtn').disabled = true;
+  document.getElementById('ruleName').value = '';
+  document.getElementById('ruleCategorySel').selectedIndex = 0;
+  document.getElementById('ruleEffDate').value = '30/07/2026';
+  document.getElementById('ruleCode').value = '(Tự động sinh sau khi lưu)';
+  orgResetAll();
+  renderClusters([null]);
+  document.getElementById('scheduleSummary').textContent = 'Chưa thiết lập lịch — mặc định Manual';
+  document.getElementById('sbStatus').textContent = 'Trạng thái: Nháp – chưa đồng bộ';
+  showView('editor');
+}
+function openEdit(ruleId){
+  var rule = RULES.filter(function(r){ return r.id === ruleId; })[0];
+  if(!rule) return;
+  currentEditingRuleId = ruleId;
+  document.getElementById('editorTitle').textContent = 'Chỉnh sửa — ' + rule.name;
+  setEditorBadge(rule.status);
+  document.getElementById('editorDeleteBtn').style.display = 'inline-flex';
+  document.getElementById('editorSyncBtn').disabled = rule.status !== 'active';
+  document.getElementById('ruleName').value = rule.name;
+  selectByText('ruleCategorySel', rule.category);
+  document.getElementById('ruleEffDate').value = rule.effDate;
+  document.getElementById('ruleCode').value = rule.code;
+  orgSetPath({company: rule.company, legalEntity: rule.legalEntity, businessUnit: rule.businessUnit, division: rule.division, department: rule.department, payGroup: rule.payGroup});
+  renderClusters(rule.clusters);
+  document.getElementById('scheduleSummary').textContent = rule.scheduleSummary || 'Manual — chạy thủ công';
+  document.getElementById('sbStatus').textContent = 'Trạng thái: ' + (rule.status === 'active' ? 'Đang áp dụng' : 'Nháp') + ' – cập nhật lần cuối ' + rule.updatedAt;
+  showView('editor');
+}
+
+/* ================= SAVE / ACTIVATE / DELETE ================= */
+function saveRule(status){
+  var name = document.getElementById('ruleName').value.trim();
+  if(!name){ showToast('Vui lòng nhập Tên rule'); return; }
+  var clustersData = [];
+  document.querySelectorAll('#clustersContainer .cluster').forEach(function(clusterEl){
+    clustersData.push(extractClusterData(clusterEl));
+  });
+  var now = new Date();
+  var ts = '30/07/2026 ' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+  var codeVal = document.getElementById('ruleCode').value.trim();
+  if(!codeVal || codeVal.indexOf('Tự động') > -1) codeVal = 'CB_RULE_' + Date.now();
+  var existingRule = currentEditingRuleId ? RULES.filter(function(r){ return r.id === currentEditingRuleId; })[0] : null;
+  var orgPath = orgGetPath();
+  var ruleObj = {
+    id: currentEditingRuleId || ('r' + Date.now()),
+    code: codeVal,
+    name: name,
+    category: document.getElementById('ruleCategorySel').value,
+    effDate: document.getElementById('ruleEffDate').value,
+    company: orgPath.company, legalEntity: orgPath.legalEntity, businessUnit: orgPath.businessUnit,
+    division: orgPath.division, department: orgPath.department, payGroup: orgPath.payGroup,
+    freq: existingRule ? existingRule.freq : '—',
+    owner: existingRule ? existingRule.owner : '—',
+    status: status,
+    updatedAt: ts,
+    clusters: clustersData,
+    scheduleSummary: document.getElementById('scheduleSummary').textContent
+  };
+  var idx = RULES.findIndex ? RULES.findIndex(function(r){ return r.id === currentEditingRuleId; }) : -1;
+  if(currentEditingRuleId && idx > -1){
+    RULES[idx] = ruleObj;
+  } else {
+    RULES.unshift(ruleObj);
+    currentEditingRuleId = ruleObj.id;
+  }
+  renderRuleList(document.getElementById('search-input').value);
+  setEditorBadge(status);
+  document.getElementById('ruleCode').value = ruleObj.code;
+  document.getElementById('editorDeleteBtn').style.display = 'inline-flex';
+  document.getElementById('editorSyncBtn').disabled = status !== 'active';
+  document.getElementById('sbStatus').textContent = 'Trạng thái: ' + (status === 'active' ? 'Đang áp dụng' : 'Nháp') + ' – cập nhật lần cuối ' + ts;
+  showToast(status === 'active' ? ('Rule "'+name+'" đã được kích hoạt') : ('Đã lưu nháp "'+name+'"'));
+}
+document.getElementById('saveDraftBtn').onclick = function(){ saveRule('draft'); };
+document.getElementById('editorActivateBtn').onclick = function(){
+  if(confirm('Kích hoạt rule này? Rule sẽ chuyển sang trạng thái Active và "Đồng bộ ngay" sẽ được mở.')){
+    saveRule('active');
+  }
+};
+document.getElementById('editorDeleteBtn').onclick = function(){ document.getElementById('confirmModal').classList.add('show'); };
+document.getElementById('closeConfirm').onclick = function(){ document.getElementById('confirmModal').classList.remove('show'); };
+document.getElementById('cancelConfirm').onclick = function(){ document.getElementById('confirmModal').classList.remove('show'); };
+document.getElementById('confirmDeleteBtn').onclick = function(){
+  if(currentEditingRuleId){
+    RULES = RULES.filter(function(r){ return r.id !== currentEditingRuleId; });
+  }
+  document.getElementById('confirmModal').classList.remove('show');
+  renderRuleList('');
+  showView('list');
+  showToast('Đã xoá rule');
+};
+document.getElementById('btnCloseEditor').onclick = function(){
+  var stillExists = currentEditingRuleId && RULES.some(function(r){ return r.id === currentEditingRuleId; });
+  if(stillExists) openDetail(currentEditingRuleId); else showView('list');
+};
+document.getElementById('btnOpenCreate').onclick = function(){ openCreate(); };
+
+/* ================= AI PANEL COLLAPSE ================= */
+document.getElementById('collapseAiBtn').onclick = function(){
+  document.getElementById('editorMain').classList.add('ai-collapsed');
+  document.getElementById('aiReopenTab').classList.add('show');
+};
+document.getElementById('aiReopenTab').onclick = function(){
+  document.getElementById('editorMain').classList.remove('ai-collapsed');
+  document.getElementById('aiReopenTab').classList.remove('show');
+};
+document.getElementById('refreshAiBtn').onclick = refreshAI;
+
+/* ================= SYNC / DRY RUN ================= */
+document.getElementById('editorSyncBtn').onclick = function(){
+  if(this.disabled) return;
+  var btn = this;
+  var original = btn.innerHTML;
+  btn.innerHTML = 'Đang chạy...';
+  setTimeout(function(){
+    document.getElementById('sbStatus').textContent = 'Trạng thái: Đồng bộ lần cuối 30/07/2026 — đã kiểm tra và gán theo từng cụm điều kiện';
+    btn.innerHTML = original;
+  }, 1400);
+};
+document.querySelectorAll('.overlay').forEach(function(ov){
+  ov.addEventListener('click', function(e){ if(e.target === ov) ov.classList.remove('show'); });
+});
+
+/* ================= SCHEDULE MODAL (stepper) ================= */
+document.getElementById('openScheduleBtn').onclick = function(){ scheduleStep = 1; renderScheduleStepper(); document.getElementById('scheduleModal').classList.add('show'); };
+document.getElementById('closeSchedule').onclick = function(){ document.getElementById('scheduleModal').classList.remove('show'); };
+document.getElementById('cancelSchedule').onclick = function(){ document.getElementById('scheduleModal').classList.remove('show'); };
+
+var scheduleStep = 1;
+function renderScheduleStepper(){
+  document.querySelectorAll('#scheduleStepper .step-item').forEach(function(item){
+    var s = parseInt(item.getAttribute('data-step'), 10);
+    var circle = item.querySelector('.step-circle');
+    item.classList.remove('active', 'done');
+    if(s < scheduleStep){ item.classList.add('done'); circle.innerHTML = '<svg style="width:12px;height:12px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>'; }
+    else { circle.textContent = s; if(s === scheduleStep) item.classList.add('active'); }
+  });
+  document.getElementById('stepBody1').style.display = scheduleStep === 1 ? 'block' : 'none';
+  document.getElementById('stepBody2').style.display = scheduleStep === 2 ? 'block' : 'none';
+  document.getElementById('stepBody3').style.display = scheduleStep === 3 ? 'block' : 'none';
+  document.getElementById('scheduleBackBtn').style.display = scheduleStep === 1 ? 'none' : 'inline-flex';
+  document.getElementById('scheduleNextBtn').style.display = scheduleStep < 3 ? 'inline-flex' : 'none';
+  document.getElementById('saveSchedule').style.display = scheduleStep === 3 ? 'inline-flex' : 'none';
+}
+document.getElementById('scheduleNextBtn').onclick = function(){ if(scheduleStep < 3){ scheduleStep++; renderScheduleStepper(); } };
+document.getElementById('scheduleBackBtn').onclick = function(){ if(scheduleStep > 1){ scheduleStep--; renderScheduleStepper(); } };
+
+document.getElementById('saveSchedule').onclick = function(){
+  var occurs = document.querySelector('#occursToggle .sched-opt.sel').getAttribute('data-occurs');
+  var summary = document.getElementById('scheduleSummary');
+  if(occurs === 'manual'){
+    summary.textContent = 'Manual — chạy thủ công';
+  } else if(occurs === 'once'){
+    var f = document.getElementById('firstOccurrence').value.replace('T',' ');
+    summary.textContent = 'Once · ' + f;
+  } else {
+    var patText = recurringPattern.options[recurringPattern.selectedIndex].text;
+    var f2 = document.getElementById('firstOccurrence').value.replace('T',' ');
+    var end2 = document.getElementById('endingOn').value;
+    summary.textContent = 'Recurring · ' + patText + ' · Bắt đầu ' + f2 + ' · Kết thúc ' + end2;
+  }
+  document.getElementById('scheduleModal').classList.remove('show');
+};
+
+var occursOpts = document.querySelectorAll('#occursToggle .sched-opt');
+var recurringFields = document.getElementById('recurringFields');
+var endingOnRow = document.getElementById('endingOnRow');
+var firstOccurrenceRow = document.getElementById('firstOccurrenceRow');
+var recurringPattern = document.getElementById('recurringPattern');
+var lastOfPeriodRow = document.getElementById('lastOfPeriodRow');
+var lastOfPeriodLabel = document.getElementById('lastOfPeriodLabel');
+
+function setOccurs(val){
+  occursOpts.forEach(function(o){ o.classList.toggle('sel', o.getAttribute('data-occurs') === val); });
+  var isRecurring = val === 'recurring';
+  var isManual = val === 'manual';
+  recurringFields.style.display = isRecurring ? 'block' : 'none';
+  endingOnRow.style.display = isRecurring ? 'block' : 'none';
+  firstOccurrenceRow.style.display = isManual ? 'none' : 'block';
+}
+occursOpts.forEach(function(opt){
+  opt.addEventListener('click', function(){ setOccurs(opt.getAttribute('data-occurs')); });
+});
+
+function updateLastOfPeriod(){
+  var p = recurringPattern.value;
+  var show = p === 'weekly' || p === 'monthly';
+  lastOfPeriodRow.style.display = show ? 'block' : 'none';
+  if(p === 'weekly') lastOfPeriodLabel.textContent = 'Last of period — Chủ Nhật cuối tuần';
+  if(p === 'monthly') lastOfPeriodLabel.textContent = 'Last of period — ngày cuối tháng';
+}
+recurringPattern.addEventListener('change', updateLastOfPeriod);
+updateLastOfPeriod();
+
+function checkEndingOn(){
+  var first = document.getElementById('firstOccurrence').value;
+  var end = document.getElementById('endingOn').value;
+  var invalid = first && end && (new Date(end) < new Date(first.slice(0,10)));
+  document.getElementById('endingOnWarn').classList.toggle('show', !!invalid);
+}
+document.getElementById('firstOccurrence').addEventListener('change', checkEndingOn);
+document.getElementById('endingOn').addEventListener('change', checkEndingOn);
+
+/* ================= INIT ================= */
+renderRuleList('');
+showView('list');
+</script>
+</body>
+</html>

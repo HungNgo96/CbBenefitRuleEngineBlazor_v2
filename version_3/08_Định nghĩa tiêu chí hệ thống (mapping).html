@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Element Mapping - PeopleX C&amp;B (Prototype)</title>
+<style>
+  :root{
+    --blue:#0968D2;
+    --blue-dark:#0857B3;
+    --blue-bg:#EAF2FE;
+    --border:#DFE3E8;
+    --border-soft:#EEF0F2;
+    --text:rgba(0,0,0,.85);
+    --text-secondary:#6B7280;
+    --text-muted:#8A94A6;
+    --radius-lg:12px;
+    --radius-md:8px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:'Inter',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    font-size:14px;
+    color:var(--text);
+    background:#fff;
+  }
+  button{font-family:inherit;}
+  svg{display:block;}
+
+  /* ---------- layout ---------- */
+  .app-shell{display:flex;flex-direction:column;height:100vh;}
+  .topbar{
+    height:64px;flex-shrink:0;background:var(--blue);
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 24px;color:#fff;
+  }
+  .topbar-logo{width:120px;height:24px;background:rgba(255,255,255,.35);border-radius:4px;}
+  .topbar-right{display:flex;align-items:center;gap:18px;}
+  .topbar-icon{width:20px;height:20px;color:#fff;opacity:.9;cursor:pointer;position:relative;}
+  .avatar{
+    width:32px;height:32px;border-radius:50%;background:#12B76A;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:13px;color:#fff;
+  }
+
+  .body-row{flex:1;display:flex;min-height:0;}
+
+  /* ---------- sidebar ---------- */
+  .sidebar{
+    width:250px;flex-shrink:0;border-right:1px solid var(--border);
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  .sidebar-app{
+    padding:16px 20px;display:flex;align-items:center;gap:10px;
+    border-bottom:1px solid var(--border);flex-shrink:0;
+  }
+  .sidebar-app .dots{color:var(--text-muted);}
+  .sidebar-app .module-icon{
+    width:26px;height:26px;border-radius:6px;background:var(--blue-bg);
+    display:flex;align-items:center;justify-content:center;color:var(--blue);
+  }
+  .sidebar-app b{font-size:15px;}
+  .sidebar-menu{flex:1;overflow-y:auto;padding:10px 8px;}
+  .menu-group-title{
+    display:flex;align-items:center;gap:10px;padding:10px 10px;
+    border-radius:var(--radius-md);cursor:pointer;font-weight:600;font-size:14px;
+    color:var(--text);user-select:none;
+  }
+  .menu-group-title:hover{background:#F7F8FA;}
+  .menu-group.expanded>.menu-group-title{background:#F0F1F3;}
+  .menu-group-title .chevron{margin-left:auto;width:14px;height:14px;color:var(--text-muted);transition:transform .15s;}
+  .menu-group.expanded .menu-group-title .chevron{transform:rotate(180deg);}
+  .menu-group-title .grp-icon{width:16px;height:16px;flex-shrink:0;}
+  .menu-sub{display:none;padding:2px 0 6px 0;}
+  .menu-group.expanded .menu-sub{display:block;}
+  .menu-sub-item{
+    display:flex;align-items:center;gap:8px;padding:9px 10px 9px 38px;
+    border-radius:var(--radius-md);color:var(--text);cursor:pointer;font-size:14px;
+  }
+  .menu-sub-item:hover{background:#F7F8FA;}
+  .menu-sub-item.active{color:var(--blue);font-weight:600;position:relative;}
+  .menu-sub-item.active::before{
+    content:"";position:absolute;left:20px;width:5px;height:5px;border-radius:50%;background:var(--blue);
+  }
+  .sidebar-footer{
+    flex-shrink:0;border-top:1px solid var(--border);padding:10px 16px;
+    display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text-muted);
+  }
+
+  /* ---------- main ---------- */
+  .main{flex:1;overflow-y:auto;padding:24px 32px 60px;min-width:0;}
+
+  .breadcrumb{font-size:13px;color:var(--text-secondary);margin-bottom:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .breadcrumb a{color:var(--blue);text-decoration:none;cursor:pointer;}
+  .breadcrumb .sep{color:#C4CAD3;}
+
+  .page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:16px;flex-wrap:wrap;}
+  h1{font-size:23px;font-weight:700;margin:0;line-height:1.3;}
+  .page-desc{font-size:13px;color:var(--text-secondary);margin:0 0 18px;max-width:940px;line-height:1.55;}
+
+  .btn{border-radius:var(--radius-md);padding:10px 18px;font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border:1px solid transparent;white-space:nowrap;}
+  .btn-primary{background:var(--blue);color:#fff;}
+  .btn-primary:hover{background:var(--blue-dark);}
+  .btn-outline{background:#fff;border-color:var(--border);color:var(--text);}
+  .btn-outline:hover{background:#F7F8FA;}
+  .btn-outline-blue{background:#fff;border-color:var(--blue);color:var(--blue);}
+  .btn-outline-blue:hover{background:var(--blue-bg);}
+  .btn svg{width:15px;height:15px;}
+
+  .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap;}
+  .search-box{
+    display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:var(--radius-md);
+    padding:8px 12px;width:320px;color:var(--text-muted);
+  }
+  .search-box svg{width:16px;height:16px;flex-shrink:0;}
+  .search-box input{border:none;outline:none;font-size:14px;width:100%;color:var(--text);font-family:inherit;}
+  .toolbar-left{display:flex;align-items:center;gap:10px;}
+  .toolbar-right{display:flex;align-items:center;gap:8px;}
+  .icon-btn{
+    width:36px;height:36px;display:flex;align-items:center;justify-content:center;
+    border:1px solid var(--border);border-radius:var(--radius-md);background:#fff;cursor:pointer;color:#4B5563;
+  }
+  .icon-btn:hover{background:#F7F8FA;}
+  .icon-btn svg{width:16px;height:16px;}
+
+  .table-wrap{border:1px solid var(--border-soft);border-radius:var(--radius-lg);overflow:auto;}
+  table.data-table{width:100%;border-collapse:collapse;font-size:14px;min-width:1560px;}
+  .data-table thead th{
+    text-align:left;font-weight:600;padding:13px 16px;border-bottom:1px solid var(--border);
+    white-space:nowrap;color:#1C232E;background:#fff;
+  }
+  .data-table thead th .th-flex{display:flex;align-items:center;gap:6px;}
+  .data-table thead th svg{width:11px;height:11px;color:var(--text-muted);}
+  .data-table tbody td{padding:13px 16px;border-bottom:1px solid var(--border-soft);color:var(--text);vertical-align:top;}
+  .data-table tbody tr:last-child td{border-bottom:none;}
+  .data-table tbody tr:hover td{background:#FAFBFC;}
+  .link{color:var(--blue);cursor:pointer;}
+  .link:hover{text-decoration:underline;}
+  .cell-muted{color:var(--text-muted);font-size:13px;}
+  .cell-sub{font-size:12.5px;color:var(--text-muted);margin-top:2px;}
+  .cell-note{max-width:220px;white-space:normal;color:var(--text-secondary);font-size:13px;}
+
+  .badge{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;}
+  .badge svg{width:11px;height:11px;}
+  .badge-gray{background:#F0F1F3;color:#55606B;}
+  .badge-amber{background:#FFF4E5;color:#B76E00;}
+  .badge-green{background:#E6F7EE;color:#1A7F4B;}
+  .badge-red{background:#FDECEC;color:#D0342C;}
+  .badge-purple{background:#EDEBFB;color:#6741D9;}
+
+  .row-action-btn{
+    width:30px;height:30px;border:1px solid var(--border);border-radius:6px;background:#fff;
+    display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#4B5563;
+  }
+  .row-action-btn:hover{background:#F7F8FA;border-color:var(--blue);color:var(--blue);}
+  .row-action-btn svg{width:14px;height:14px;}
+
+  .pagination{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-size:13px;color:var(--text-secondary);flex-wrap:wrap;gap:10px;}
+  .pg-select{border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-family:inherit;font-size:13px;color:var(--text);background:#fff;}
+  .pg-pages{display:flex;align-items:center;gap:6px;}
+  .page-btn{
+    min-width:30px;height:30px;padding:0 6px;border:1px solid var(--border);border-radius:6px;
+    display:flex;align-items:center;justify-content:center;background:#fff;cursor:pointer;color:var(--text-secondary);
+  }
+  .page-btn:hover{background:#F7F8FA;}
+  .page-btn.active{border-color:var(--blue);color:var(--blue);font-weight:700;}
+  .page-btn svg{width:14px;height:14px;}
+  .pg-goto{display:flex;align-items:center;gap:6px;}
+  .pg-goto input{width:44px;border:1px solid var(--border);border-radius:6px;padding:5px 6px;text-align:center;font-family:inherit;}
+
+  /* ---------- modal ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(16,20,26,.45);display:none;align-items:center;justify-content:center;z-index:200;padding:20px;}
+  .overlay.show{display:flex;}
+  .modal{background:#fff;border-radius:var(--radius-lg);width:720px;max-width:100%;box-shadow:0 24px 60px rgba(0,0,0,.28);max-height:92vh;display:flex;flex-direction:column;}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:22px 26px;border-bottom:1px solid var(--border-soft);flex-shrink:0;}
+  .modal-head h2{font-size:18px;font-weight:700;margin:0;}
+  .modal-close{width:30px;height:30px;border-radius:6px;border:none;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-secondary);}
+  .modal-close:hover{background:#F0F1F3;}
+  .modal-close svg{width:18px;height:18px;}
+  .modal-body{padding:22px 26px;overflow-y:auto;}
+  .modal-foot{padding:16px 26px;border-top:1px solid var(--border-soft);display:flex;justify-content:flex-end;gap:10px;flex-shrink:0;}
+
+  .field{margin-bottom:18px;}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text);}
+  .field label .req{color:#D0342C;}
+  .field label .hint{font-weight:400;color:var(--text-muted);font-size:12px;}
+  .field select,.field input[type="text"],.field input[type="date"],.field textarea{
+    width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-md);
+    font-size:14px;font-family:inherit;color:var(--text);background:#fff;
+  }
+  .field textarea{resize:vertical;min-height:78px;}
+  .field select:disabled,.field input:disabled,.field textarea:disabled,
+  .field input[readonly]{
+    background:#F7F8FA;color:var(--text-secondary);cursor:not-allowed;
+  }
+  .info-tip{display:inline-flex;vertical-align:middle;color:var(--text-muted);cursor:help;margin-left:5px;}
+  .info-tip svg{width:13px;height:13px;}
+  .subgrid-2{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;}
+  .field-box{background:#F7F8FA;border-radius:var(--radius-md);padding:14px 16px 4px;margin-bottom:18px;}
+  .field-box-label{font-size:13px;font-weight:600;margin-bottom:10px;color:var(--text);display:flex;align-items:center;gap:8px;}
+  .field-box-label svg{width:14px;height:14px;color:var(--blue);flex-shrink:0;}
+  .field-box .field-note{font-size:12px;color:var(--text-muted);margin:0 0 10px;line-height:1.55;}
+  .value-source-panel{display:none;}
+  .value-source-panel.active{display:block;}
+
+  /* --- FIX #1: combobox placeholder must read as muted hint, not a real value --- */
+  .field select{color:var(--text-muted);}
+  .field select.has-value{color:var(--text);}
+
+  /* --- FIX #2: balanced radio button spacing/alignment --- */
+  .radio-group{display:flex;align-items:center;gap:28px;padding-top:4px;flex-wrap:wrap;}
+  .radio-option{display:flex;align-items:center;gap:9px;font-size:14px;line-height:16px;color:var(--text);cursor:pointer;user-select:none;}
+  .radio-option input{width:16px;height:16px;accent-color:var(--blue);cursor:pointer;margin:0;flex-shrink:0;}
+  .radio-option input:disabled{cursor:not-allowed;}
+
+  .toast{
+    position:fixed;bottom:24px;right:24px;background:#1C232E;color:#fff;padding:14px 18px;border-radius:10px;
+    font-size:13.5px;box-shadow:0 12px 30px rgba(0,0,0,.25);display:flex;align-items:center;gap:10px;z-index:300;
+    opacity:0;transform:translateY(12px);transition:all .25s ease;pointer-events:none;
+  }
+  .toast.show{opacity:1;transform:translateY(0);}
+  .toast svg{width:16px;height:16px;color:#4ADE80;flex-shrink:0;}
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- ============ TOP BAR ============ -->
+  <div class="topbar">
+    <div class="topbar-logo"></div>
+    <div class="topbar-right">
+      <svg class="topbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <svg class="topbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/><path d="m9 16 2 2 4-4"/></svg>
+      <div class="avatar">SH</div>
+    </div>
+  </div>
+
+  <div class="body-row">
+
+    <!-- ============ SIDEBAR ============ -->
+    <div class="sidebar">
+      <div class="sidebar-app">
+        <svg class="dots" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>
+        <div class="module-icon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>
+        </div>
+        <b>C&amp;B</b>
+      </div>
+
+      <div class="sidebar-menu">
+        <div class="menu-group expanded" data-group>
+          <div class="menu-group-title" onclick="toggleGroup(this)">
+            <svg class="grp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            C&amp;B Configuration
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div class="menu-sub">
+            <div class="menu-sub-item">Benefit</div>
+            <div class="menu-sub-item">Benefit Rule</div>
+            <div class="menu-sub-item">Benefit Assignment Schedule</div>
+            <div class="menu-sub-item active">Element Mapping</div>
+          </div>
+        </div>
+
+        <div class="menu-group" data-group>
+          <div class="menu-group-title" onclick="toggleGroup(this)">
+            <svg class="grp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2"/><path d="M19 8v4M17 10h4"/></svg>
+            Employee Benefit
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div class="menu-sub">
+            <div class="menu-sub-item">Employee Benefit</div>
+            <div class="menu-sub-item">Employee Total Reward</div>
+          </div>
+        </div>
+
+        <div class="menu-group" data-group>
+          <div class="menu-group-title" onclick="toggleGroup(this)">
+            <svg class="grp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+            Benefit Administration
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div class="menu-sub">
+            <div class="menu-sub-item">Benefit Management</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <span>© 2026, Copyright by FPT</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+      </div>
+    </div>
+
+    <!-- ============ MAIN ============ -->
+    <div class="main">
+      <div class="breadcrumb">
+        <a>C&amp;B</a><span class="sep">›</span><a>C&amp;B Configuration</a><span class="sep">›</span><span>Element Mapping</span>
+      </div>
+      <div class="page-header">
+        <h1>Element Mapping</h1>
+        <button class="btn btn-primary" onclick="openModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          Tạo mới
+        </button>
+      </div>
+      <p class="page-desc">Định nghĩa nguồn dữ liệu cho từng Tiêu chí (lấy danh sách Tiêu chí từ màn hình <b>PR_105 - Tiêu chí hệ thống</b>) để Benefit Rule biết hiển thị Combobox hay giữ nhập tự do khi khai báo điều kiện IF/Exclusion. Mỗi Tiêu chí có thể mapping tới một <b>Danh mục hệ thống (Picklist)</b> có sẵn, một <b>trường dữ liệu trên màn hình chức năng</b> đang tồn tại (Module/Function/Label), hoặc giữ <b>Nhập tự do</b> với Kiểu dữ liệu tự khai báo (Text/Number/Boolean/Date).</p>
+
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="search-input" placeholder="Tìm theo tên tiêu chí..." oninput="renderRows(this.value)">
+          </div>
+          <div class="icon-btn" title="Filter">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3Z"/></svg>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <div class="icon-btn" title="Export Excel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+          </div>
+          <div class="icon-btn" title="Column settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width:36px"><input type="checkbox"></th>
+              <th><div class="th-flex">Tiêu chí<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Phân hệ nguồn<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Data type<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Kiểu giá trị<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Nguồn dữ liệu<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Trạng thái<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Ghi chú<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th style="width:64px">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="row-tbody">
+            <!-- rows injected by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <div style="display:flex;align-items:center;gap:8px;">
+          Rows Per Page:
+          <select class="pg-select"><option>25</option><option>50</option></select>
+        </div>
+        <div id="list-count">1 - 0 of 0</div>
+        <div class="pg-pages">
+          <div class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></svg></div>
+          <div class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></div>
+          <div class="page-btn active">1</div>
+          <div class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></div>
+          <div class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m13 17 5-5-5-5M6 17l5-5-5-5"/></svg></div>
+        </div>
+        <div class="pg-goto">Go to <input type="text" value="1"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CREATE / VIEW DETAIL / EDIT MODAL (single modal, mode-driven) ============ -->
+<div class="overlay" id="modal-overlay" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modal-title">Tạo mới Định nghĩa Tiêu chí</h2>
+      <button class="modal-close" onclick="closeModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+
+      <!-- 1. Tiêu chí (combobox, load từ PR_105) -->
+      <div class="field">
+        <label>Tiêu chí <span class="req">*</span> <span class="hint">(nguồn: PR_105)</span></label>
+        <select id="f-criteria" onchange="onCriteriaChange()">
+          <option value="" disabled selected hidden>Chọn Tiêu chí</option>
+        </select>
+      </div>
+
+      <!-- Phân hệ nguồn + Data type: 2 read-only outputs derived from Tiêu chí, grouped together -->
+      <div class="subgrid-2">
+        <div class="field">
+          <label>Phân hệ nguồn <span class="hint">(nguồn: PR_105)</span></label>
+          <input type="text" id="f-sourcemodule" readonly placeholder="Tự động hiển thị theo Tiêu chí">
+        </div>
+        <div class="field">
+          <label>Data type <span class="hint">(nguồn: PR_105)</span></label>
+          <input type="text" id="f-datatype" readonly placeholder="Tự động hiển thị theo Tiêu chí">
+        </div>
+      </div>
+
+      <!-- 2. Kiểu giá trị (combobox 3 lựa chọn) -->
+      <div class="field">
+        <label>Kiểu giá trị <span class="req">*</span></label>
+        <select id="f-valuetype" onchange="toggleValueTypeUI()">
+          <option value="" disabled selected hidden>Chọn kiểu giá trị</option>
+          <option value="Picklist">Picklist (Danh mục hệ thống)</option>
+          <option value="FunctionScreen">Module Category (Màn hình chức năng)</option>
+          <option value="FreeInput">Value (Giá trị)</option>
+        </select>
+      </div>
+
+      <!-- 2a/2b/2c: conditional config box, exactly one panel shown -->
+      <div class="field-box" id="value-source-box">
+        <div class="field-box-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          Cấu hình nguồn dữ liệu
+        </div>
+
+        <!-- 2a. Danh mục hệ thống -->
+        <div class="value-source-panel" id="panel-picklist">
+          <div class="field">
+            <label>Danh mục (Picklist) <span class="req">*</span></label>
+            <select id="f-picklist">
+              <option value="" disabled selected hidden>Chọn Danh mục</option>
+              <option>Danh mục Công ty</option>
+              <option>Danh mục Phòng ban</option>
+              <option>Danh mục Cấp bậc (Grade)</option>
+              <option>Danh mục Loại hợp đồng</option>
+              <option>Danh mục Pay Group</option>
+              <option>Danh mục Địa điểm</option>
+              <option>Danh mục Chức danh</option>
+              <option>Danh mục Loại nhân viên</option>
+              <option>Danh mục Tình trạng hôn nhân</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 2b. Màn hình chức năng (cascading Module -> Function) -->
+        <div class="value-source-panel" id="panel-function">
+          <div class="subgrid-2">
+            <div class="field">
+              <label>Module <span class="req">*</span></label>
+              <select id="f-module" onchange="onModuleChange()">
+                <option value="" disabled selected hidden>Chọn Module</option>
+                <option>HR</option>
+                <option>PR</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Function <span class="req">*</span></label>
+              <select id="f-function" disabled>
+                <option value="" disabled selected hidden>Chọn Module trước</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2c. Nhập tự do -->
+        <div class="value-source-panel" id="panel-freeinput">
+          <div class="field">
+            <label>Kiểu dữ liệu <span class="req">*</span></label>
+            <select id="f-freeinput-datatype">
+              <option value="" disabled selected hidden>Chọn kiểu dữ liệu</option>
+              <option>Text (String)</option>
+              <option>Boolean</option>
+              <option>Integer</option>
+              <option>Decimal</option>
+              <option>DateTime</option>
+            </select>
+          </div>
+          <div class="field-note">Kiểu dữ liệu áp dụng riêng cho ô nhập tự do trong Rule Builder — có thể khác với Data type mặc định của Tiêu chí (PR_105) hiển thị ở trên.</div>
+        </div>
+      </div>
+
+      <!-- 3. Trạng thái -->
+      <div class="field">
+        <label>Trạng thái</label>
+        <div class="radio-group">
+          <label class="radio-option"><input type="radio" name="status" value="Use" checked>Sử dụng</label>
+          <label class="radio-option"><input type="radio" name="status" value="NotUse">Không sử dụng</label>
+        </div>
+      </div>
+
+      <!-- 4. Ghi chú -->
+      <div class="field">
+        <label>Ghi chú</label>
+        <textarea id="f-note" placeholder="Nhập ghi chú (VD: nguồn dữ liệu chưa xác nhận, cần làm việc với team liên quan...)"></textarea>
+      </div>
+
+    </div>
+    <div class="modal-foot" id="modal-footer">
+      <!-- buttons injected by applyModalMode() -->
+    </div>
+  </div>
+</div>
+
+<!-- ============ TOAST ============ -->
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10-3-3"/></svg>
+  <span id="toast-text">Đã lưu</span>
+</div>
+
+<script>
+/* ---------------- sidebar ---------------- */
+function toggleGroup(el){
+  el.parentElement.classList.toggle('expanded');
+}
+
+/* ---------------- combobox placeholder sync (Fix #1) ---------------- */
+function syncSelectPlaceholders(){
+  document.querySelectorAll('.field select').forEach(sel=>{
+    sel.classList.toggle('has-value', sel.value !== '');
+  });
+}
+document.addEventListener('change', function(e){
+  if(e.target.matches('.field select')) syncSelectPlaceholders();
+});
+
+/* ---------------- PR_105 - Tiêu chí hệ thống (mock master data, referenced as key) ---------------- */
+const PR105_CRITERIA = [
+  {code:'CTY', name:'Công ty', sourceModule:'Core HR', dataType:'Text'},
+  {code:'PHONGBAN', name:'Phòng ban', sourceModule:'Core HR', dataType:'Text'},
+  {code:'CAPBAC', name:'Cấp bậc', sourceModule:'Core HR', dataType:'Text'},
+  {code:'LOAI_NV', name:'Loại nhân viên', sourceModule:'Core HR', dataType:'Text'},
+  {code:'TINHTRANG_HN', name:'Tình trạng hôn nhân', sourceModule:'Core HR', dataType:'Text'},
+  {code:'LOAI_HD', name:'Loại hợp đồng', sourceModule:'Core HR', dataType:'Text'},
+  {code:'NHOM_LUONG', name:'Nhóm lương (Pay Group)', sourceModule:'Payroll', dataType:'Text'},
+  {code:'DIA_DIEM', name:'Địa điểm làm việc', sourceModule:'Core HR', dataType:'Text'},
+  {code:'SONAM_TNIEM', name:'Số năm thâm niên', sourceModule:'Core HR', dataType:'Number'},
+  {code:'TUOI_NV', name:'Tuổi nhân viên', sourceModule:'Core HR', dataType:'Number'},
+  {code:'MUC_LUONG_TT', name:'Mức lương tối thiểu vùng', sourceModule:'Payroll', dataType:'Number'}
+];
+function getCriteria(code){
+  return PR105_CRITERIA.find(c => c.code === code);
+}
+function populateCriteriaSelect(){
+  const sel = document.getElementById('f-criteria');
+  const placeholder = sel.querySelector('option[value=""]');
+  sel.innerHTML = '';
+  sel.appendChild(placeholder);
+  PR105_CRITERIA.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.code;
+    opt.textContent = `${c.name} (${c.code})`;
+    sel.appendChild(opt);
+  });
+}
+
+/* ---------------- Module -> Function cascading data (per PR_105 screen reference image) ---------------- */
+const FUNCTIONS_BY_MODULE = {
+  HR: ['Job Data', 'Manage Employee Group', 'Manage Employee Sub Group'],
+  PR: ['Payroll Period', 'Payroll Sub-Period', 'Compensation Package']
+};
+
+function fillSelect(selectEl, options, placeholderText){
+  selectEl.innerHTML = `<option value="" disabled selected hidden>${placeholderText}</option>` +
+    options.map(o => `<option>${o}</option>`).join('');
+}
+
+function onModuleChange(){
+  const module = document.getElementById('f-module').value;
+  const fnSel = document.getElementById('f-function');
+  if(module && FUNCTIONS_BY_MODULE[module]){
+    fillSelect(fnSel, FUNCTIONS_BY_MODULE[module], 'Chọn Function');
+    fnSel.disabled = false;
+  } else {
+    fillSelect(fnSel, [], 'Chọn Module trước');
+    fnSel.disabled = true;
+  }
+  syncSelectPlaceholders();
+}
+function onCriteriaChange(){
+  const code = document.getElementById('f-criteria').value;
+  const c = getCriteria(code);
+  document.getElementById('f-sourcemodule').value = c ? c.sourceModule : '';
+  document.getElementById('f-datatype').value = c ? c.dataType : '';
+}
+
+/* ---------------- dynamic Kiểu giá trị UI: exactly one panel visible ---------------- */
+function toggleValueTypeUI(){
+  const valueType = document.getElementById('f-valuetype').value;
+  const box = document.getElementById('value-source-box');
+  const panels = {
+    Picklist: document.getElementById('panel-picklist'),
+    FunctionScreen: document.getElementById('panel-function'),
+    FreeInput: document.getElementById('panel-freeinput')
+  };
+  if(!valueType){
+    box.style.display = 'none';
+    Object.values(panels).forEach(p => p.classList.remove('active'));
+    return;
+  }
+  box.style.display = 'block';
+  Object.keys(panels).forEach(key => {
+    panels[key].classList.toggle('active', key === valueType);
+  });
+}
+
+/* ---------------- sample data (mapping rows) ---------------- */
+let editingIndex = null; // null = creating new row; otherwise index of row being viewed/edited
+let modalMode = 'create'; // 'create' | 'view' | 'edit'
+
+let rows = [
+  {criteriaCode:'CTY', valueType:'FunctionScreen', picklist:'', module:'HR', func:'Job Data', status:'Use', note:''},
+  {criteriaCode:'PHONGBAN', valueType:'FunctionScreen', picklist:'', module:'HR', func:'Job Data', status:'Use', note:''},
+  {criteriaCode:'CAPBAC', valueType:'Picklist', picklist:'Danh mục Cấp bậc (Grade)', module:'', func:'', status:'Use', note:''},
+  {criteriaCode:'LOAI_NV', valueType:'FunctionScreen', picklist:'', module:'HR', func:'Manage Employee Group', status:'Use', note:''},
+  {criteriaCode:'TINHTRANG_HN', valueType:'Picklist', picklist:'Danh mục Tình trạng hôn nhân', module:'', func:'', status:'Use', note:''},
+  {criteriaCode:'LOAI_HD', valueType:'Picklist', picklist:'Danh mục Loại hợp đồng', module:'', func:'', status:'Use', note:''},
+  {criteriaCode:'NHOM_LUONG', valueType:'Picklist', picklist:'Danh mục Pay Group', module:'', func:'', status:'Use', note:''},
+  {criteriaCode:'DIA_DIEM', valueType:'FunctionScreen', picklist:'', module:'HR', func:'Job Data', status:'Use', note:''},
+  {criteriaCode:'SONAM_TNIEM', valueType:'FreeInput', picklist:'', module:'', func:'', freeInputDataType:'Integer', status:'Use', note:'Giá trị tính toán (derived) từ Ngày vào làm.'},
+  {criteriaCode:'TUOI_NV', valueType:'FreeInput', picklist:'', module:'', func:'', freeInputDataType:'Integer', status:'Use', note:'Giá trị tính toán (derived) từ Ngày sinh.'},
+  {criteriaCode:'MUC_LUONG_TT', valueType:'FreeInput', picklist:'', module:'', func:'', freeInputDataType:'Decimal', status:'NotUse', note:'Chưa xác định nguồn dữ liệu chuẩn — cần làm việc với Payroll team trước khi kích hoạt.'}
+];
+
+/* ---------------- render ---------------- */
+function statusBadge(status){
+  return status === 'Use'
+    ? '<span class="badge badge-green">Sử dụng</span>'
+    : '<span class="badge badge-gray">Không sử dụng</span>';
+}
+function valueTypeBadge(valueType){
+  if(valueType === 'Picklist') return '<span class="badge badge-purple">Picklist (Danh mục hệ thống)</span>';
+  if(valueType === 'FunctionScreen') return '<span class="badge badge-amber">Module Category (Màn hình chức năng)</span>';
+  return '<span class="badge badge-gray">Value (Giá trị)</span>';
+}
+function valueSourceDetail(r){
+  if(r.valueType === 'Picklist') return `Danh mục: ${r.picklist || '--'}`;
+  if(r.valueType === 'FunctionScreen') return `${r.module || '--'} › ${r.func || '--'}`;
+  if(r.valueType === 'FreeInput') return `Kiểu dữ liệu: ${r.freeInputDataType || '--'}`;
+  return '<span class="cell-muted">—</span>';
+}
+function renderRows(filter){
+  filter = (filter || '').trim().toLowerCase();
+  const visible = rows.filter(r => {
+    if(!filter) return true;
+    const c = getCriteria(r.criteriaCode);
+    const name = c ? c.name.toLowerCase() : '';
+    return name.includes(filter) || r.criteriaCode.toLowerCase().includes(filter);
+  });
+  document.getElementById('row-tbody').innerHTML = visible.map(r => {
+    const idx = rows.indexOf(r);
+    const c = getCriteria(r.criteriaCode) || {name:r.criteriaCode, sourceModule:'--', dataType:'--'};
+    return `
+    <tr>
+      <td><input type="checkbox"></td>
+      <td>
+        <span class="link" onclick="openModal(${idx})">${c.name}</span>
+        <div class="cell-sub">${r.criteriaCode}</div>
+      </td>
+      <td>${c.sourceModule}</td>
+      <td>${c.dataType}</td>
+      <td>${valueTypeBadge(r.valueType)}</td>
+      <td>${valueSourceDetail(r)}</td>
+      <td>${statusBadge(r.status)}</td>
+      <td class="cell-note">${r.note || '<span class="cell-muted">—</span>'}</td>
+      <td>
+        <button class="row-action-btn" title="Chỉnh sửa" onclick="openModal(${idx}, 'edit')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </button>
+      </td>
+    </tr>
+  `;
+  }).join('') || `<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:32px;">Không tìm thấy tiêu chí nào.</td></tr>`;
+  document.getElementById('list-count').textContent = `1 - ${visible.length} of ${rows.length}`;
+}
+
+/* ---------------- view/edit field locking ---------------- */
+const LOCKABLE_IDS = ['f-criteria','f-valuetype','f-picklist','f-module','f-function','f-freeinput-datatype','f-note'];
+function setFieldsDisabled(disabled){
+  LOCKABLE_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if(disabled){
+      el.dataset.naturalDisabled = el.disabled ? '1' : '0';
+      el.disabled = true;
+    } else if(el.dataset.naturalDisabled !== undefined){
+      el.disabled = el.dataset.naturalDisabled === '1';
+    } else {
+      el.disabled = false;
+    }
+  });
+  document.querySelectorAll('input[name="status"]').forEach(r => { r.disabled = disabled; });
+}
+
+/* ---------------- modal mode (view is read-only; edit/create are the only modes that can save) ---------------- */
+function applyModalMode(mode){
+  modalMode = mode;
+  const title = document.getElementById('modal-title');
+  const footer = document.getElementById('modal-footer');
+  if(mode === 'view'){
+    title.textContent = 'Chi tiết Định nghĩa Tiêu chí';
+    setFieldsDisabled(true);
+    footer.innerHTML = `
+      <button class="btn btn-outline" onclick="closeModal()">Đóng</button>
+      <button class="btn btn-primary" onclick="switchToEditMode()">Chỉnh sửa</button>`;
+  } else if(mode === 'edit'){
+    title.textContent = 'Chỉnh sửa Định nghĩa Tiêu chí';
+    setFieldsDisabled(false);
+    footer.innerHTML = `
+      <button class="btn btn-outline" onclick="closeModal()">Hủy</button>
+      <button class="btn btn-primary" onclick="saveRow(false)">Lưu</button>`;
+  } else {
+    title.textContent = 'Tạo mới Định nghĩa Tiêu chí';
+    setFieldsDisabled(false);
+    footer.innerHTML = `
+      <button class="btn btn-outline" onclick="closeModal()">Hủy</button>
+      <button class="btn btn-outline-blue" onclick="saveRow(true)">Lưu &amp; Tạo tiếp</button>
+      <button class="btn btn-primary" onclick="saveRow(false)">Lưu</button>`;
+  }
+}
+function switchToEditMode(){
+  applyModalMode('edit');
+}
+
+/* ---------------- modal open/close ---------------- */
+function openModal(index, mode){
+  editingIndex = (typeof index === 'number') ? index : null;
+  populateCriteriaSelect();
+  if(editingIndex !== null){
+    populateForm(rows[editingIndex]);
+    applyModalMode(mode === 'edit' ? 'edit' : 'view');
+  } else {
+    resetForm();
+    applyModalMode('create');
+  }
+  document.getElementById('modal-overlay').classList.add('show');
+}
+function closeModal(){
+  document.getElementById('modal-overlay').classList.remove('show');
+}
+function resetForm(){
+  document.getElementById('f-criteria').value = '';
+  document.getElementById('f-sourcemodule').value = '';
+  document.getElementById('f-datatype').value = '';
+  document.getElementById('f-valuetype').value = '';
+  document.getElementById('f-picklist').value = '';
+  document.getElementById('f-module').value = '';
+  fillSelect(document.getElementById('f-function'), [], 'Chọn Module trước');
+  document.getElementById('f-function').disabled = true;
+  document.getElementById('f-freeinput-datatype').value = '';
+  document.getElementById('f-note').value = '';
+  document.querySelector('input[name="status"][value="Use"]').checked = true;
+  toggleValueTypeUI();
+  syncSelectPlaceholders(); // re-apply Fix #1 after clearing values
+}
+function populateForm(r){
+  document.getElementById('f-criteria').value = r.criteriaCode;
+  onCriteriaChange();
+  document.getElementById('f-valuetype').value = r.valueType;
+  document.getElementById('f-picklist').value = r.picklist || '';
+  if(r.valueType === 'FunctionScreen'){
+    document.getElementById('f-module').value = r.module || '';
+    onModuleChange();
+    document.getElementById('f-function').value = r.func || '';
+  } else {
+    document.getElementById('f-module').value = '';
+    fillSelect(document.getElementById('f-function'), [], 'Chọn Module trước');
+    document.getElementById('f-function').disabled = true;
+  }
+  document.getElementById('f-freeinput-datatype').value = r.freeInputDataType || '';
+  document.getElementById('f-note').value = r.note || '';
+  document.querySelector(`input[name="status"][value="${r.status}"]`).checked = true;
+  toggleValueTypeUI();
+  syncSelectPlaceholders();
+}
+function saveRow(addAnother){
+  const criteriaCode = document.getElementById('f-criteria').value;
+  const valueType = document.getElementById('f-valuetype').value;
+  if(!criteriaCode || !valueType){
+    showToast('Vui lòng chọn Tiêu chí và Kiểu giá trị');
+    return;
+  }
+
+  let picklist = '', module = '', func = '', freeInputDataType = '';
+  if(valueType === 'Picklist'){
+    picklist = document.getElementById('f-picklist').value;
+    if(!picklist){ showToast('Vui lòng chọn Danh mục (Picklist)'); return; }
+  } else if(valueType === 'FunctionScreen'){
+    module = document.getElementById('f-module').value;
+    func = document.getElementById('f-function').value;
+    if(!module || !func){ showToast('Vui lòng chọn đầy đủ Module và Function'); return; }
+  } else if(valueType === 'FreeInput'){
+    freeInputDataType = document.getElementById('f-freeinput-datatype').value;
+    if(!freeInputDataType){ showToast('Vui lòng chọn Kiểu dữ liệu'); return; }
+  }
+
+  // BR: mỗi Tiêu chí chỉ nên có 1 Định nghĩa đang hiệu lực — chặn mapping trùng khi tạo mới
+  const duplicate = rows.some((r, i) => r.criteriaCode === criteriaCode && i !== editingIndex);
+  if(duplicate){
+    showToast('Tiêu chí này đã được định nghĩa — vui lòng sửa bản ghi hiện có thay vì tạo trùng');
+    return;
+  }
+
+  const newRow = {
+    criteriaCode: criteriaCode,
+    valueType: valueType,
+    picklist: picklist,
+    module: module,
+    func: func,
+    freeInputDataType: freeInputDataType,
+    status: document.querySelector('input[name="status"]:checked').value,
+    note: document.getElementById('f-note').value.trim()
+  };
+
+  const c = getCriteria(criteriaCode);
+  if(editingIndex !== null){
+    rows[editingIndex] = newRow;
+    showToast(`Định nghĩa cho Tiêu chí "${c.name}" đã được cập nhật`);
+  } else {
+    rows.unshift(newRow);
+    showToast(`Định nghĩa cho Tiêu chí "${c.name}" đã được tạo`);
+  }
+
+  renderRows(document.getElementById('search-input').value);
+  if(addAnother){
+    editingIndex = null;
+    resetForm();
+    populateCriteriaSelect();
+    applyModalMode('create');
+  } else {
+    closeModal();
+  }
+}
+
+/* ---------------- toast ---------------- */
+function showToast(text){
+  document.getElementById('toast-text').textContent = text;
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+/* ---------------- init ---------------- */
+renderRows('');
+syncSelectPlaceholders();
+</script>
+
+</body>
+</html>

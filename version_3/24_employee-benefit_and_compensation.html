@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Employee Benefit & Compensation - PeopleX C&amp;B (Prototype)</title>
+<style>
+  :root{
+    --blue:#0968D2;
+    --blue-dark:#0857B3;
+    --blue-bg:#EAF2FE;
+    --border:#DFE3E8;
+    --border-soft:#EEF0F2;
+    --text:rgba(0,0,0,.85);
+    --text-secondary:#6B7280;
+    --text-muted:#8A94A6;
+    --radius-lg:12px;
+    --radius-md:8px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:'Inter',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    font-size:14px;
+    color:var(--text);
+    background:#fff;
+  }
+  button{font-family:inherit;}
+  svg{display:block;}
+
+  /* ---------- layout ---------- */
+  .app-shell{display:flex;flex-direction:column;height:100vh;}
+  .topbar{
+    height:64px;flex-shrink:0;background:var(--blue);
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 24px;color:#fff;
+  }
+  .topbar-logo{width:120px;height:24px;background:rgba(255,255,255,.35);border-radius:4px;}
+  .topbar-right{display:flex;align-items:center;gap:18px;}
+  .topbar-icon-wrap{position:relative;}
+  .topbar-icon{width:20px;height:20px;color:#fff;opacity:.9;cursor:pointer;}
+  .icon-badge{
+    position:absolute;top:-6px;right:-7px;background:#E5342B;color:#fff;font-size:10px;font-weight:700;
+    min-width:16px;height:16px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 3px;
+  }
+  .avatar{
+    width:32px;height:32px;border-radius:50%;background:#12B76A;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:13px;color:#fff;
+  }
+
+  .body-row{flex:1;display:flex;min-height:0;}
+
+  /* ---------- sidebar ---------- */
+  .sidebar{
+    width:250px;flex-shrink:0;border-right:1px solid var(--border);
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  .sidebar-app{
+    padding:16px 20px;display:flex;align-items:center;gap:10px;
+    border-bottom:1px solid var(--border);flex-shrink:0;
+  }
+  .sidebar-app .dots{color:var(--text-muted);}
+  .sidebar-app .module-icon{
+    width:26px;height:26px;border-radius:6px;background:var(--blue-bg);
+    display:flex;align-items:center;justify-content:center;color:var(--blue);
+  }
+  .sidebar-app b{font-size:15px;}
+  .sidebar-menu{flex:1;overflow-y:auto;padding:10px 8px;}
+  .menu-group-title{
+    display:flex;align-items:center;gap:10px;padding:10px 10px;
+    border-radius:var(--radius-md);cursor:pointer;font-weight:600;font-size:14px;
+    color:var(--text);user-select:none;
+  }
+  .menu-group-title:hover{background:#F7F8FA;}
+  .menu-group.expanded>.menu-group-title{background:#F0F1F3;}
+  .menu-group-title .chevron{margin-left:auto;width:14px;height:14px;color:var(--text-muted);transition:transform .15s;}
+  .menu-group.expanded .menu-group-title .chevron{transform:rotate(180deg);}
+  .menu-group-title .grp-icon{width:16px;height:16px;flex-shrink:0;}
+  .menu-sub{display:none;padding:2px 0 6px 0;}
+  .menu-group.expanded .menu-sub{display:block;}
+  .menu-sub-item{
+    display:flex;align-items:center;gap:8px;padding:9px 10px 9px 38px;
+    border-radius:var(--radius-md);color:var(--text);cursor:pointer;font-size:14px;
+  }
+  .menu-sub-item:hover{background:#F7F8FA;}
+  .menu-sub-item.active{color:var(--blue);font-weight:600;position:relative;}
+  .menu-sub-item.active::before{
+    content:"";position:absolute;left:20px;width:5px;height:5px;border-radius:50%;background:var(--blue);
+  }
+  .sidebar-footer{
+    flex-shrink:0;border-top:1px solid var(--border);padding:10px 16px;
+    display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text-muted);
+  }
+
+  /* ---------- main ---------- */
+  .main{flex:1;overflow-y:auto;padding:24px 32px 60px;min-width:0;}
+
+  .breadcrumb{font-size:13px;color:var(--text-secondary);margin-bottom:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .breadcrumb a{color:var(--blue);text-decoration:none;cursor:pointer;}
+  .breadcrumb .sep{color:#C4CAD3;}
+
+  .page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:16px;flex-wrap:wrap;}
+  h1{font-size:23px;font-weight:700;margin:0;line-height:1.3;}
+
+  .btn{border-radius:var(--radius-md);padding:10px 18px;font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;border:1px solid transparent;white-space:nowrap;}
+  .btn-primary{background:var(--blue);color:#fff;}
+  .btn-primary:hover{background:var(--blue-dark);}
+  .btn-outline{background:#fff;border-color:var(--border);color:var(--text);}
+  .btn-outline:hover{background:#F7F8FA;}
+  .btn-outline-blue{background:#fff;border-color:var(--blue);color:var(--blue);}
+  .btn-outline-blue:hover{background:var(--blue-bg);}
+  .btn svg{width:15px;height:15px;}
+
+  /* ---------- search card ---------- */
+  .search-card{border:1px solid var(--border-soft);border-radius:var(--radius-lg);padding:18px 22px 20px;margin-bottom:22px;}
+  .search-card-head{display:flex;align-items:center;justify-content:space-between;cursor:pointer;}
+  .search-card-head h2{font-size:15px;font-weight:700;margin:0;}
+  .search-card-head svg{width:16px;height:16px;color:var(--text-muted);transition:transform .15s;flex-shrink:0;}
+  .search-card-head.collapsed svg{transform:rotate(180deg);}
+  .search-card-body{margin-top:16px;}
+  .search-card-body.hidden{display:none;}
+  .search-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 20px;}
+  .search-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px;padding-top:14px;border-top:1px solid var(--border-soft);}
+
+  /* ---------- results header ---------- */
+  .results-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+  .results-head-left{display:flex;align-items:center;gap:8px;}
+  .results-head-left h2{font-size:15px;font-weight:700;margin:0;}
+  .results-head-left svg{width:15px;height:15px;color:var(--text-muted);}
+  .results-head-right{display:flex;gap:8px;}
+  .icon-btn{
+    width:36px;height:36px;display:flex;align-items:center;justify-content:center;
+    border:1px solid var(--border);border-radius:var(--radius-md);background:#fff;cursor:pointer;color:#4B5563;
+  }
+  .icon-btn:hover{background:#F7F8FA;}
+  .icon-btn svg{width:16px;height:16px;}
+
+  .table-wrap{border:1px solid var(--border-soft);border-radius:var(--radius-lg);overflow:auto;}
+  table.data-table{width:100%;border-collapse:collapse;font-size:14px;min-width:1600px;}
+  .data-table thead th{
+    text-align:left;font-weight:600;padding:13px 16px;border-bottom:1px solid var(--border);
+    white-space:nowrap;color:#1C232E;background:#fff;
+  }
+  .data-table thead th.num{text-align:right;}
+  .data-table thead th .th-flex{display:flex;align-items:center;gap:6px;}
+  .data-table thead th.num .th-flex{justify-content:flex-end;}
+  .data-table thead th svg{width:11px;height:11px;color:var(--text-muted);}
+  .data-table tbody td{padding:13px 16px;border-bottom:1px solid var(--border-soft);color:var(--text);}
+  .data-table tbody td.num{text-align:right;font-variant-numeric:tabular-nums;}
+  .data-table tbody tr:last-child td{border-bottom:none;}
+  .data-table tbody tr:hover td{background:#FAFBFC;}
+  .link{color:var(--blue);cursor:pointer;}
+  .link:hover{text-decoration:underline;}
+  .cell-muted{color:var(--text-muted);}
+
+  .badge{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;}
+  .badge-gray{background:#F0F1F3;color:#55606B;}
+  .badge-purple{background:#EDEBFB;color:#6741D9;}
+  .badge-blue{background:var(--blue-bg);color:var(--blue);}
+
+  .pagination{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-size:13px;color:var(--text-secondary);flex-wrap:wrap;gap:10px;}
+  .pg-select{border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-family:inherit;font-size:13px;color:var(--text);background:#fff;}
+  .pg-pages{display:flex;align-items:center;gap:6px;}
+  .page-btn{
+    min-width:30px;height:30px;padding:0 6px;border:1px solid var(--border);border-radius:6px;
+    display:flex;align-items:center;justify-content:center;background:#fff;cursor:pointer;color:var(--text-secondary);
+  }
+  .page-btn:hover{background:#F7F8FA;}
+  .page-btn.active{border-color:var(--blue);color:var(--blue);font-weight:700;}
+  .page-btn svg{width:14px;height:14px;}
+  .pg-goto{display:flex;align-items:center;gap:6px;}
+  .pg-goto input{width:44px;border:1px solid var(--border);border-radius:6px;padding:5px 6px;text-align:center;font-family:inherit;}
+
+  /* ---------- modal ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(16,20,26,.45);display:none;align-items:center;justify-content:center;z-index:200;padding:20px;}
+  .overlay.show{display:flex;}
+  .modal{background:#fff;border-radius:var(--radius-lg);width:720px;max-width:100%;box-shadow:0 24px 60px rgba(0,0,0,.28);max-height:92vh;display:flex;flex-direction:column;}
+  .modal-wide{width:980px;}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:22px 26px;border-bottom:1px solid var(--border-soft);flex-shrink:0;}
+  .modal-head h2{font-size:18px;font-weight:700;margin:0;}
+  .modal-close{width:30px;height:30px;border-radius:6px;border:none;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-secondary);}
+  .modal-close:hover{background:#F0F1F3;}
+  .modal-close svg{width:18px;height:18px;}
+  .modal-body{padding:22px 26px;overflow-y:auto;}
+  .modal-body-split{display:flex;padding:22px 26px;overflow-y:auto;}
+  .modal-form-col{flex:1 1 62%;min-width:0;padding-right:28px;}
+  .modal-overview-col{flex:1 1 38%;min-width:0;padding-left:28px;border-left:1px solid var(--border-soft);}
+  .modal-foot{padding:16px 26px;border-top:1px solid var(--border-soft);display:flex;justify-content:flex-end;gap:10px;flex-shrink:0;}
+
+  .field{margin-bottom:18px;}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text);}
+  .field label .req{color:#D0342C;}
+  .field select,.field input[type="text"],.field input[type="date"],.field textarea{
+    width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-md);
+    font-size:14px;font-family:inherit;color:var(--text);background:#fff;
+  }
+  .field textarea{resize:vertical;min-height:78px;}
+  .field-with-icon{position:relative;}
+  .field-with-icon input{padding-right:40px;}
+  .field-icon-btn{
+    position:absolute;right:1px;top:1px;bottom:1px;width:38px;display:flex;align-items:center;justify-content:center;
+    background:transparent;border:none;border-left:1px solid var(--border);color:var(--text-muted);cursor:pointer;
+  }
+  .field-icon-btn svg{width:15px;height:15px;}
+  .subgrid-2{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;}
+
+  /* --- FIX #1: combobox placeholder must read as muted hint, not a real value --- */
+  .field select{color:var(--text-muted);}
+  .field select.has-value{color:var(--text);}
+
+  /* --- FIX #2: balanced radio button spacing/alignment --- */
+  .radio-group{display:flex;align-items:center;gap:28px;padding-top:4px;}
+  .radio-option{display:flex;align-items:center;gap:9px;font-size:14px;line-height:16px;color:var(--text);cursor:pointer;user-select:none;}
+  .radio-option input{width:16px;height:16px;accent-color:var(--blue);cursor:pointer;margin:0;flex-shrink:0;}
+
+  /* --- Amount + Currency combined field --- */
+  .amount-field{display:flex;border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;}
+  .amount-field input{border:none;flex:1;padding:10px 12px;font-size:14px;font-family:inherit;color:var(--text);min-width:0;}
+  .amount-field input:focus{outline:none;}
+  .amount-field select{border:none;border-left:1px solid var(--border);width:92px;padding:10px 8px;font-family:inherit;font-size:14px;background:#fff;color:var(--text);border-radius:0;}
+  .amount-field select:focus{outline:none;}
+
+  /* --- Note textarea with char counter --- */
+  .textarea-wrap{position:relative;}
+  .textarea-wrap textarea{padding-bottom:26px;}
+  .char-counter{position:absolute;right:12px;bottom:10px;font-size:11px;color:var(--text-muted);}
+
+  /* --- Overview panel --- */
+  .overview-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+  .overview-head h3{font-size:15px;font-weight:700;margin:0;}
+  .overview-head svg{width:15px;height:15px;color:var(--text-muted);cursor:pointer;flex-shrink:0;}
+  .overview-sub{font-size:13.5px;font-weight:700;color:var(--text);margin:0 0 12px;}
+  .overview-row{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:7px 0;font-size:13px;}
+  .overview-row .ov-label{color:var(--text);font-weight:500;flex-shrink:0;}
+  .overview-row .ov-value{color:var(--text);text-align:right;}
+
+  .toast{
+    position:fixed;bottom:24px;right:24px;background:#1C232E;color:#fff;padding:14px 18px;border-radius:10px;
+    font-size:13.5px;box-shadow:0 12px 30px rgba(0,0,0,.25);display:flex;align-items:center;gap:10px;z-index:300;
+    opacity:0;transform:translateY(12px);transition:all .25s ease;pointer-events:none;
+  }
+  .toast.show{opacity:1;transform:translateY(0);}
+  .toast svg{width:16px;height:16px;color:#4ADE80;flex-shrink:0;}
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- ============ TOP BAR ============ -->
+  <div class="topbar">
+    <div class="topbar-logo"></div>
+    <div class="topbar-right">
+      <div class="topbar-icon-wrap">
+        <svg class="topbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="icon-badge">3</span>
+      </div>
+      <div class="topbar-icon-wrap">
+        <svg class="topbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/><path d="m9 16 2 2 4-4"/></svg>
+        <span class="icon-badge">1</span>
+      </div>
+      <div class="avatar">SH</div>
+    </div>
+  </div>
+
+  <div class="body-row">
+
+    <!-- ============ SIDEBAR ============ -->
+    <div class="sidebar">
+      <div class="sidebar-app">
+        <svg class="dots" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>
+        <div class="module-icon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>
+        </div>
+        <b>C&amp;B</b>
+      </div>
+
+      <div class="sidebar-menu">
+        <div class="menu-group" data-group>
+          <div class="menu-group-title" onclick="toggleGroup(this)">
+            <svg class="grp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            C&amp;B Configuration
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div class="menu-sub">
+            <div class="menu-sub-item">Benefit</div>
+            <div class="menu-sub-item">Benefit Rule</div>
+            <div class="menu-sub-item">Benefit Assignment Schedule</div>
+          </div>
+        </div>
+
+        <div class="menu-group expanded" data-group>
+          <div class="menu-group-title" onclick="toggleGroup(this)">
+            <svg class="grp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2"/><path d="M19 8v4M17 10h4"/></svg>
+            Employee Benefit
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div class="menu-sub">
+            <div class="menu-sub-item">Employee Benefit</div>
+            <div class="menu-sub-item">Employee Total Reward</div>
+            <div class="menu-sub-item">Actual Payout</div>
+            <div class="menu-sub-item active">Employee Benefit &amp; Compensation</div>
+          </div>
+        </div>
+
+        <div class="menu-group" data-group>
+          <div class="menu-group-title" onclick="toggleGroup(this)">
+            <svg class="grp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+            Benefit Administration
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div class="menu-sub">
+            <div class="menu-sub-item">Benefit Management</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <span>© 2026, Copyright by FPT</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+      </div>
+    </div>
+
+    <!-- ============ MAIN ============ -->
+    <div class="main">
+      <div class="breadcrumb">
+        <a>C&amp;B</a><span class="sep">›</span><a>Employee Benefit</a><span class="sep">›</span><span>Employee Benefit &amp; Compensation</span>
+      </div>
+      <div class="page-header">
+        <h1>Employee Benefit &amp; Compensation</h1>
+        <button class="btn btn-primary" onclick="openModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          Create
+        </button>
+      </div>
+
+      <!-- ============ SEARCH CARD ============ -->
+      <div class="search-card">
+        <div class="search-card-head" id="search-card-head" onclick="toggleSearchCard()">
+          <h2>Search</h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+        <div class="search-card-body" id="search-card-body">
+          <div class="search-grid">
+            <div class="field">
+              <label>Employee ID</label>
+              <input type="text" id="s-empid" placeholder="Enter Employee ID">
+            </div>
+            <div class="field">
+              <label>Full Name</label>
+              <input type="text" id="s-fullname" placeholder="Enter Full Name">
+            </div>
+            <div class="field">
+              <label>Account</label>
+              <input type="text" id="s-account" placeholder="Enter Account">
+            </div>
+          </div>
+          <div class="search-actions">
+            <button class="btn btn-outline" onclick="clearSearch()">Clear all</button>
+            <button class="btn btn-primary" onclick="applySearch()">Apply</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ MATCHING RESULTS ============ -->
+      <div class="results-head">
+        <div class="results-head-left">
+          <h2>Matching Results</h2>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3Z"/></svg>
+        </div>
+        <div class="results-head-right">
+          <div class="icon-btn" title="Download">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+          </div>
+          <div class="icon-btn" title="Upload">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+          </div>
+          <div class="icon-btn" title="Column settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width:36px"><input type="checkbox"></th>
+              <th><div class="th-flex">Employee ID<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Full Name<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">ERN<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Employee Group<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Type<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Element Code<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Element Name<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th class="num"><div class="th-flex">Amount<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Currency<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Effective Start Date<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+              <th><div class="th-flex">Effective End Date<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></th>
+            </tr>
+          </thead>
+          <tbody id="row-tbody">
+            <!-- rows injected by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <div style="display:flex;align-items:center;gap:8px;">
+          Rows Per Page:
+          <select class="pg-select"><option>25</option><option>50</option></select>
+        </div>
+        <div id="list-count">1 - 0 of 0</div>
+        <div class="pg-pages">
+          <div class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></svg></div>
+          <div class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></div>
+          <div class="page-btn active">1</div>
+          <div class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></div>
+          <div class="page-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m13 17 5-5-5-5M6 17l5-5-5-5"/></svg></div>
+        </div>
+        <div class="pg-goto">Go to <input type="text" value="1"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ADD NEW MODAL (two-pane, with Overview) ============ -->
+<div class="overlay" id="modal-overlay" onclick="if(event.target===this) closeModal()">
+  <div class="modal modal-wide">
+    <div class="modal-head">
+      <h2>Add New Employee Benefit &amp; Compensation</h2>
+      <button class="modal-close" onclick="closeModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body-split">
+
+      <div class="modal-form-col">
+        <div class="field">
+          <label>Employee <span class="req">*</span></label>
+          <select id="f-employee" onchange="onEmployeeChange()">
+            <option value="" disabled selected hidden>Select Employee</option>
+          </select>
+        </div>
+
+        <div class="subgrid-2">
+          <div class="field">
+            <label>Effective Start Date <span class="req">*</span></label>
+            <div class="field-with-icon">
+              <input type="text" id="f-startdate" placeholder="DD/MM/YYYY">
+              <button class="field-icon-btn" title="Pick date">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Effective End Date</label>
+            <div class="field-with-icon">
+              <input type="text" id="f-enddate" placeholder="DD/MM/YYYY">
+              <button class="field-icon-btn" title="Pick date">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="subgrid-2">
+          <div class="field">
+            <label>Type <span class="req">*</span></label>
+            <select id="f-type" onchange="onTypeChange()">
+              <option value="" disabled selected hidden>Select Type</option>
+              <option value="Benefit">Benefit</option>
+              <option value="Compensation">Compensation</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Element <span class="req">*</span></label>
+            <select id="f-element" disabled>
+              <option value="" disabled selected hidden>Select Element</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Amount <span class="req">*</span></label>
+          <div class="amount-field">
+            <input type="text" id="f-amount" placeholder="Enter amount">
+            <select id="f-currency">
+              <option>VND</option>
+              <option>USD</option>
+              <option>JPY</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Have Decision</label>
+          <div class="radio-group">
+            <label class="radio-option"><input type="radio" name="havedecision" value="Yes">Yes</label>
+            <label class="radio-option"><input type="radio" name="havedecision" value="No" checked>No</label>
+          </div>
+        </div>
+
+        <div class="field textarea-wrap">
+          <label>Note</label>
+          <textarea id="f-note" placeholder="Enter Note" maxlength="1000" oninput="updateCharCounter()"></textarea>
+          <span class="char-counter" id="char-counter">0/1000</span>
+        </div>
+      </div>
+
+      <div class="modal-overview-col">
+        <div class="overview-head">
+          <h3>Overview</h3>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 15-6-6-6 6"/></svg>
+        </div>
+        <div class="overview-sub">Employee Detail</div>
+        <div class="overview-row"><span class="ov-label">Company</span><span class="ov-value" id="ov-company">--</span></div>
+        <div class="overview-row"><span class="ov-label">Legal entity</span><span class="ov-value" id="ov-legalentity">--</span></div>
+        <div class="overview-row"><span class="ov-label">Business unit</span><span class="ov-value" id="ov-businessunit">--</span></div>
+        <div class="overview-row"><span class="ov-label">Division</span><span class="ov-value" id="ov-division">--</span></div>
+        <div class="overview-row"><span class="ov-label">Department</span><span class="ov-value" id="ov-department">--</span></div>
+        <div class="overview-row"><span class="ov-label">Job Title</span><span class="ov-value" id="ov-jobtitle">--</span></div>
+        <div class="overview-row"><span class="ov-label">Contract Type</span><span class="ov-value" id="ov-contracttype">--</span></div>
+        <div class="overview-row"><span class="ov-label">Location</span><span class="ov-value" id="ov-location">--</span></div>
+      </div>
+
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-outline-blue" onclick="saveRow(true)">Save &amp; Add New</button>
+      <button class="btn btn-primary" onclick="saveRow(false)">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TOAST ============ -->
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m22 4-10 10-3-3"/></svg>
+  <span id="toast-text">Saved</span>
+</div>
+
+<script>
+/* ---------------- sidebar ---------------- */
+function toggleGroup(el){
+  el.parentElement.classList.toggle('expanded');
+}
+
+/* ---------------- search card collapse ---------------- */
+function toggleSearchCard(){
+  document.getElementById('search-card-head').classList.toggle('collapsed');
+  document.getElementById('search-card-body').classList.toggle('hidden');
+}
+
+/* ---------------- combobox placeholder sync (Fix #1) ---------------- */
+function syncSelectPlaceholders(){
+  document.querySelectorAll('.field select').forEach(sel=>{
+    sel.classList.toggle('has-value', sel.value !== '');
+  });
+}
+document.addEventListener('change', (e) => {
+  if(e.target.matches('.field select')) syncSelectPlaceholders();
+});
+
+/* ---------------- reference data ---------------- */
+const employees = [
+  {code:'00000004', ern:0, group:'Employee', name:'Nguyễn Văn Nguyên', account:'nguyennv04',
+   company:'Công ty Cổ phần Đô thị FPT ĐN', legalEntity:'Công ty Cổ phần Đô thị FPT ĐN',
+   businessUnit:'--', division:'--', department:'Ban Điều hành', jobTitle:'CB IT tổng hợp',
+   contractType:'--', location:'Trụ sở chính, Đà Nẵng'},
+  {code:'00000001', ern:41, group:'Employee', name:'Nguyễn Văn Ánh', account:'nguyennv.anh',
+   company:'Công ty TNHH Phần mềm FPT', legalEntity:'Công ty TNHH Phần mềm FPT',
+   businessUnit:'Delivery', division:'Banking Division', department:'Phòng Phát triển phần mềm',
+   jobTitle:'Senior Developer', contractType:'Hợp đồng không xác định thời hạn', location:'Tòa nhà FPT, Cầu Giấy, Hà Nội'},
+  {code:'00000006', ern:2, group:'Employee', name:'Nguyễn Ánh Dương', account:'nguyenad.06',
+   company:'Công ty Cổ phần Viễn thông FPT', legalEntity:'Công ty Cổ phần Viễn thông FPT',
+   businessUnit:'Kinh doanh', division:'Miền Nam', department:'Phòng Kinh doanh Khu vực 1',
+   jobTitle:'Chuyên viên Kinh doanh', contractType:'Hợp đồng xác định thời hạn 12 tháng', location:'Tòa nhà FPT, Quận 9, TP.HCM'},
+  {code:'00000022', ern:0, group:'Employee', name:'Nguyễn Văn Xuân', account:'nguyennv.xuan',
+   company:'Công ty TNHH Phần mềm FPT', legalEntity:'Công ty TNHH Phần mềm FPT',
+   businessUnit:'Delivery', division:'Japan Division', department:'Phòng Phát triển phần mềm Nhật Bản',
+   jobTitle:'Bridge System Engineer', contractType:'Hợp đồng không xác định thời hạn', location:'Tòa nhà FPT, Cầu Giấy, Hà Nội'}
+];
+
+/* Element catalogs per Type — sample data pending confirmation against the real
+   Danh mục Benefit (Ver1.3) / Danh mục Compensation (Ver1.2) catalog codes */
+const elementsByType = {
+  Benefit: [
+    {code:'HIS001', name:'BH sức khỏe (FPT Care)'},
+    {code:'GYM001', name:'Gym Membership'},
+    {code:'LIFE001', name:'BH nhân thọ'},
+    {code:'EDU001', name:'Học phí con'},
+    {code:'MED001', name:'Khám sức khỏe định kỳ'}
+  ],
+  Compensation: [
+    {code:'KPI001', name:'Thưởng KPI'},
+    {code:'PC001', name:'Phụ cấp chức vụ'},
+    {code:'PC002', name:'Phụ cấp trách nhiệm'},
+    {code:'LG001', name:'Lương tháng 13'},
+    {code:'COMM001', name:'Hoa hồng kinh doanh'}
+  ]
+};
+
+/* ---------------- sample rows ---------------- */
+let rows = [
+  {empCode:'00000004', type:'Benefit', elCode:'HIS001', elName:'BH sức khỏe (FPT Care)', amount:1000000, currency:'VND', startDate:'01/01/2026', endDate:'31/12/2026'},
+  {empCode:'00000001', type:'Compensation', elCode:'KPI001', elName:'Thưởng KPI', amount:5000000, currency:'VND', startDate:'01/07/2026', endDate:'30/09/2026'},
+  {empCode:'00000006', type:'Benefit', elCode:'GYM001', elName:'Gym Membership', amount:500000, currency:'VND', startDate:'01/07/2026', endDate:'31/07/2026'},
+  {empCode:'00000022', type:'Compensation', elCode:'PC001', elName:'Phụ cấp chức vụ', amount:2000000, currency:'VND', startDate:'01/01/2026', endDate:''},
+  {empCode:'00000004', type:'Compensation', elCode:'LG001', elName:'Lương tháng 13', amount:15000000, currency:'VND', startDate:'01/12/2026', endDate:'31/12/2026'},
+  {empCode:'00000001', type:'Benefit', elCode:'EDU001', elName:'Học phí con', amount:10000000, currency:'VND', startDate:'01/01/2026', endDate:'31/12/2026'},
+  {empCode:'00000006', type:'Benefit', elCode:'LIFE001', elName:'BH nhân thọ', amount:1200000, currency:'VND', startDate:'01/01/2026', endDate:'31/12/2026'},
+  {empCode:'00000022', type:'Compensation', elCode:'COMM001', elName:'Hoa hồng kinh doanh', amount:3500000, currency:'VND', startDate:'01/07/2026', endDate:'31/07/2026'}
+];
+
+function empByCode(code){ return employees.find(e => e.code === code); }
+function moneyPlain(n){ return n.toLocaleString('vi-VN'); }
+
+/* ---------------- render ---------------- */
+function typeBadge(type){
+  return type === 'Benefit'
+    ? '<span class="badge badge-purple">Benefit</span>'
+    : '<span class="badge badge-blue">Compensation</span>';
+}
+function renderRows(filtered){
+  const list = filtered || rows;
+  document.getElementById('row-tbody').innerHTML = list.map(r => {
+    const emp = empByCode(r.empCode) || {};
+    return `
+    <tr>
+      <td><input type="checkbox"></td>
+      <td><span class="link">${r.empCode}</span></td>
+      <td>${emp.name || ''}</td>
+      <td>${emp.ern ?? ''}</td>
+      <td>${emp.group || ''}</td>
+      <td>${typeBadge(r.type)}</td>
+      <td>${r.elCode}</td>
+      <td>${r.elName}</td>
+      <td class="num">${moneyPlain(r.amount)}</td>
+      <td>${r.currency}</td>
+      <td>${r.startDate}</td>
+      <td class="cell-muted">${r.endDate || '--'}</td>
+    </tr>
+  `;}).join('') || `<tr><td colspan="12" style="text-align:center;color:var(--text-muted);padding:32px;">No record found.</td></tr>`;
+  document.getElementById('list-count').textContent = `1 - ${list.length} of ${list.length}`;
+}
+
+/* ---------------- search (Employee ID / Full Name / Account) ---------------- */
+function applySearch(){
+  const empId = document.getElementById('s-empid').value.trim().toLowerCase();
+  const fullName = document.getElementById('s-fullname').value.trim().toLowerCase();
+  const account = document.getElementById('s-account').value.trim().toLowerCase();
+  const filtered = rows.filter(r => {
+    const emp = empByCode(r.empCode) || {};
+    const matchesId = !empId || r.empCode.toLowerCase().includes(empId);
+    const matchesName = !fullName || (emp.name || '').toLowerCase().includes(fullName);
+    const matchesAccount = !account || (emp.account || '').toLowerCase().includes(account);
+    return matchesId && matchesName && matchesAccount;
+  });
+  renderRows(filtered);
+}
+function clearSearch(){
+  document.getElementById('s-empid').value = '';
+  document.getElementById('s-fullname').value = '';
+  document.getElementById('s-account').value = '';
+  renderRows();
+}
+
+/* ---------------- modal ---------------- */
+function populateEmployeeOptions(){
+  const sel = document.getElementById('f-employee');
+  const placeholder = sel.querySelector('option[value=""]');
+  sel.innerHTML = '';
+  sel.appendChild(placeholder);
+  employees.forEach(e => {
+    const opt = document.createElement('option');
+    opt.value = e.code;
+    opt.textContent = `${e.code} - ${e.group} - ${e.ern} - ${e.name}`;
+    sel.appendChild(opt);
+  });
+}
+function onEmployeeChange(){
+  const code = document.getElementById('f-employee').value;
+  const emp = empByCode(code);
+  const set = (id, val) => document.getElementById(id).textContent = val || '--';
+  if(emp){
+    set('ov-company', emp.company);
+    set('ov-legalentity', emp.legalEntity);
+    set('ov-businessunit', emp.businessUnit);
+    set('ov-division', emp.division);
+    set('ov-department', emp.department);
+    set('ov-jobtitle', emp.jobTitle);
+    set('ov-contracttype', emp.contractType);
+    set('ov-location', emp.location);
+  } else {
+    ['ov-company','ov-legalentity','ov-businessunit','ov-division','ov-department','ov-jobtitle','ov-contracttype','ov-location']
+      .forEach(id => document.getElementById(id).textContent = '--');
+  }
+  syncSelectPlaceholders();
+}
+function onTypeChange(){
+  const type = document.getElementById('f-type').value;
+  const elSel = document.getElementById('f-element');
+  const placeholder = elSel.querySelector('option[value=""]');
+  elSel.innerHTML = '';
+  elSel.appendChild(placeholder);
+  if(type && elementsByType[type]){
+    elementsByType[type].forEach(el => {
+      const opt = document.createElement('option');
+      opt.value = el.code;
+      opt.textContent = `${el.code} - ${el.name}`;
+      elSel.appendChild(opt);
+    });
+    elSel.disabled = false;
+  } else {
+    elSel.disabled = true;
+  }
+  elSel.value = '';
+  syncSelectPlaceholders();
+}
+function updateCharCounter(){
+  const len = document.getElementById('f-note').value.length;
+  document.getElementById('char-counter').textContent = `${len}/1000`;
+}
+
+function openModal(){
+  resetForm();
+  document.getElementById('modal-overlay').classList.add('show');
+}
+function closeModal(){
+  document.getElementById('modal-overlay').classList.remove('show');
+}
+function resetForm(){
+  populateEmployeeOptions();
+  document.getElementById('f-employee').value = '';
+  document.getElementById('f-startdate').value = '';
+  document.getElementById('f-enddate').value = '';
+  document.getElementById('f-type').value = '';
+  onTypeChange();
+  document.getElementById('f-amount').value = '';
+  document.getElementById('f-currency').value = 'VND';
+  document.querySelector('input[name="havedecision"][value="No"]').checked = true;
+  document.getElementById('f-note').value = '';
+  updateCharCounter();
+  onEmployeeChange();
+  syncSelectPlaceholders();
+}
+function saveRow(addAnother){
+  const empCode = document.getElementById('f-employee').value;
+  const startDate = document.getElementById('f-startdate').value.trim();
+  const type = document.getElementById('f-type').value;
+  const elCode = document.getElementById('f-element').value;
+  const amountRaw = document.getElementById('f-amount').value.replace(/[^\d]/g, '');
+  if(!empCode || !startDate || !type || !elCode || !amountRaw){
+    showToast('Please fill in all required fields');
+    return;
+  }
+  const elMeta = (elementsByType[type] || []).find(e => e.code === elCode) || {};
+  rows.unshift({
+    empCode: empCode,
+    type: type,
+    elCode: elCode,
+    elName: elMeta.name || '',
+    amount: parseInt(amountRaw, 10),
+    currency: document.getElementById('f-currency').value,
+    startDate: startDate,
+    endDate: document.getElementById('f-enddate').value.trim()
+  });
+  renderRows();
+  showToast(`Employee Benefit & Compensation record for "${empCode}" has been created`);
+  if(addAnother){
+    resetForm();
+  } else {
+    closeModal();
+  }
+}
+
+/* ---------------- toast ---------------- */
+function showToast(text){
+  document.getElementById('toast-text').textContent = text;
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+/* ---------------- init ---------------- */
+renderRows();
+</script>
+
+</body>
+</html>
