@@ -153,6 +153,23 @@ public sealed class ConfigurationPageTests
     }
 
     [Fact]
+    public async Task MockCatalogService_NormalizesBooleanParameterWithoutVisibleDataType()
+    {
+        var sut = new MockCatalogService(new InMemoryAppStore());
+        var parameter = new ParameterDefinition
+        {
+            Code = "P-BOOLEAN",
+            Name = "Boolean parameter",
+            DataCategory = "Boolean",
+            EffectiveFrom = new DateOnly(2026, 8, 13)
+        };
+
+        var saved = await sut.SaveParameterAsync(parameter, CancellationToken.None);
+
+        saved.DataType.Should().Be(ParameterDataType.Boolean);
+    }
+
+    [Fact]
     public async Task MockCatalogService_NormalizesCaseInsensitiveConfigurationValues()
     {
         var sut = new MockCatalogService(new InMemoryAppStore());

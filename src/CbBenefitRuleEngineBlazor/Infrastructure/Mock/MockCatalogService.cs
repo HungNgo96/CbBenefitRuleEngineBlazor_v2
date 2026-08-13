@@ -179,7 +179,9 @@ public sealed class MockCatalogService : ICatalogService
         ExternalSource = item.ExternalSource?.Trim(),
         EffectiveFrom = item.EffectiveFrom,
         DataCategory = NormalizeCategory(item.DataCategory),
-        DataType = item.DataType,
+        DataType = string.Equals(NormalizeCategory(item.DataCategory), "Boolean", StringComparison.Ordinal)
+            ? item.DataType ?? ParameterDataType.Boolean
+            : item.DataType,
         IsReferenced = item.IsReferenced,
         Status = item.Status
     };
@@ -236,7 +238,7 @@ public sealed class MockCatalogService : ICatalogService
         if (item.EffectiveFrom is null)
             throw new InvalidOperationException("Effective Date is required.");
 
-        if (item.DataType is null)
+        if (string.Equals(item.DataCategory, "Value", StringComparison.OrdinalIgnoreCase) && item.DataType is null)
             throw new InvalidOperationException("Data Type is required.");
 
         if (string.Equals(item.DataCategory, "Boolean", StringComparison.OrdinalIgnoreCase) &&
