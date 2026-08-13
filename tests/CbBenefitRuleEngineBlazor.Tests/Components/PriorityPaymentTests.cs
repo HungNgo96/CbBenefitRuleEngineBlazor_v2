@@ -38,6 +38,19 @@ public sealed class PriorityPaymentTests
     }
 
     [Fact]
+    public void PaymentInformationValidator_RejectsEmptyConditionGroupId()
+    {
+        var value = MockSeedData.NewPaymentInformation();
+        value.ConditionGroup = string.Empty;
+        value.ConditionGroupId = Guid.Empty;
+        value.ConditionGroupIds.Clear();
+
+        var result = PaymentInformationValidator.Validate(value);
+
+        result.Errors.Should().Contain(error => error.Code == "ConditionGroupRequired");
+    }
+
+    [Fact]
     public async Task PaymentInformationService_RejectsDuplicateRuleConditionScope()
     {
         var service = new MockPaymentInformationService(new InMemoryAppStore());
@@ -106,6 +119,39 @@ public sealed class PriorityPaymentTests
         await cut.InvokeAsync(() => Task.CompletedTask);
         cut.Markup.Should().Contain("Đã lưu Thông tin chi trả");
         (await new MockPaymentInformationService(store).GetByRuleAsync(rule.Id, CancellationToken.None)).Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task MockBenefitRuleService_RejectsDuplicatePaymentWhenSavingRule()
+    {
+        var store = new InMemoryAppStore();
+        var service = new MockBenefitRuleService(store);
+        var ruleId = (await service.SearchAsync(new(1, 100), CancellationToken.None)).Items.First().Id;
+        var rule = (await service.GetAsync(ruleId, CancellationToken.None))!;
+        rule.PaymentInformation = MockSeedData.NewPaymentInformation();
+        rule.PaymentInformation.RuleId = rule.Id;
+        rule.PaymentInformation.ConditionGroupId = rule.IfGroup.Id;
+        rule.PaymentInformation.ConditionGroupIds = [rule.IfGroup.Id];
+        rule.PaymentInformation.OrganizationCompany = null;
+
+        var action = () => service.SaveDraftAsync(rule, CancellationToken.None);
+
+        await action.Should().ThrowAsync<InvalidOperationException>().WithMessage("*already exists*");
+    }
+
+    [Fact]
+    public async Task MockBenefitRuleService_RemovesPaymentWhenRuleBecomesNonCash()
+    {
+        var store = new InMemoryAppStore();
+        var service = new MockBenefitRuleService(store);
+        var ruleId = (await service.SearchAsync(new(1, 100), CancellationToken.None)).Items.First().Id;
+        var rule = (await service.GetAsync(ruleId, CancellationToken.None))!;
+        rule.BenefitType = BenefitType.NonCashTaxable;
+        rule.PaymentInformation = null;
+
+        await service.SaveDraftAsync(rule, CancellationToken.None);
+
+        (await new MockPaymentInformationService(store).GetByRuleAsync(rule.Id, CancellationToken.None)).Should().BeEmpty();
     }
 
     [Fact]

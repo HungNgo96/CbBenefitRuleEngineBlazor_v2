@@ -71,6 +71,8 @@ public sealed class MockBenefitRuleService : IBenefitRuleService
                 saved.PaymentInformation.RuleCode = saved.RuleCode;
                 saved.PaymentInformation.RuleName = saved.RuleName;
                 var payment = MockPaymentInformationService.Clone(saved.PaymentInformation);
+                if (_store.PaymentInformations.Any(existing => existing.Id != payment.Id && MockPaymentInformationService.IsDuplicate(existing, payment)))
+                    throw new InvalidOperationException("Payment Information already exists for this Rule, condition group, and organization scope.");
                 var paymentIndex = _store.PaymentInformations.FindIndex(item => item.Id == payment.Id);
                 if (paymentIndex >= 0)
                     _store.PaymentInformations[paymentIndex] = payment;
@@ -83,6 +85,7 @@ public sealed class MockBenefitRuleService : IBenefitRuleService
             }
             else
             {
+                _store.PaymentInformations.RemoveAll(item => item.RuleId == saved.Id);
                 saved.PaymentInformation = null;
             }
             Replace(saved);

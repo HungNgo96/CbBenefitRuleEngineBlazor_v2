@@ -58,7 +58,7 @@ public static class PaymentInformationValidator
         ArgumentNullException.ThrowIfNull(value);
         var result = new RuleValidationResult();
 
-        if (value.ConditionGroupIds.Count == 0 && value.ConditionGroupId is null && string.IsNullOrWhiteSpace(value.ConditionGroup))
+        if (value.ConditionGroupIds.Count == 0 && (value.ConditionGroupId is null || value.ConditionGroupId == Guid.Empty) && string.IsNullOrWhiteSpace(value.ConditionGroup))
             result.Errors.Add(new("ConditionGroupRequired", "At least one condition group is required."));
         if (string.IsNullOrWhiteSpace(value.PaymentMethod))
             result.Errors.Add(new("PaymentMethodRequired", "Payment method is required."));

@@ -38,10 +38,7 @@ public sealed class MockPaymentInformationService : IPaymentInformationService
 
         lock (_store.SyncRoot)
         {
-            var duplicate = _store.PaymentInformations.Any(existing =>
-                existing.RuleId == value.RuleId && existing.Id != value.Id &&
-                HasOverlappingConditionGroup(existing, value) &&
-                string.Equals(existing.OrganizationScopeKey, value.OrganizationScopeKey, StringComparison.Ordinal));
+            var duplicate = _store.PaymentInformations.Any(existing => existing.Id != value.Id && IsDuplicate(existing, value));
             if (duplicate)
                 throw new InvalidOperationException("Payment Information already exists for this Rule, condition group, and organization scope.");
 
@@ -57,6 +54,11 @@ public sealed class MockPaymentInformationService : IPaymentInformationService
             return Task.FromResult(Clone(saved));
         }
     }
+
+    internal static bool IsDuplicate(PaymentInformation existing, PaymentInformation value) =>
+        existing.RuleId == value.RuleId &&
+        HasOverlappingConditionGroup(existing, value) &&
+        string.Equals(existing.OrganizationScopeKey, value.OrganizationScopeKey, StringComparison.Ordinal);
 
     private static bool HasOverlappingConditionGroup(PaymentInformation left, PaymentInformation right)
     {
