@@ -1,11 +1,13 @@
 ﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject BreadcrumbState BreadcrumbState
 
 <div class="app-shell">
     <header class="topbar">
         <a class="topbar-brand" href="/" aria-label="C&B home">C&amp;B</a>
         <div class="topbar-actions" aria-label="User actions">
-            <span class="topbar-icon" aria-hidden="true">&#128276;</span>
-            <span class="topbar-icon" aria-hidden="true">&#128197;</span>
+            <span class="topbar-decoration" aria-hidden="true">&#128276;</span>
+            <span class="topbar-decoration" aria-hidden="true">&#128197;</span>
             <span class="topbar-avatar" aria-label="Signed in user">SH</span>
         </div>
     </header>
@@ -17,7 +19,7 @@
 
         <main class="main-content">
             <nav class="breadcrumb" aria-label="Breadcrumb">
-                @if (BreadcrumbContent is null)
+                @if (BreadcrumbState.Content is null)
                 {
                     <a href="/">C&amp;B</a>
                     <span class="breadcrumb-separator" aria-hidden="true">›</span>
@@ -25,7 +27,7 @@
                 }
                 else
                 {
-                    @BreadcrumbContent
+                    @BreadcrumbState.Content
                 }
             </nav>
             <article class="content-slot">
@@ -36,8 +38,11 @@
 </div>
 
 @code {
-    [Parameter]
-    public RenderFragment? BreadcrumbContent { get; set; }
+    protected override void OnInitialized() => BreadcrumbState.Changed += HandleBreadcrumbChanged;
+
+    private void HandleBreadcrumbChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => BreadcrumbState.Changed -= HandleBreadcrumbChanged;
 }
 
 <div id="blazor-error-ui" role="alert">

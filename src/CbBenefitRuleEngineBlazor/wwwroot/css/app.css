@@ -96,11 +96,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     gap: 14px;
 }
 
-.topbar-icon {
-    background: transparent;
-    border: 0;
+.topbar-decoration {
     color: #fff;
-    cursor: pointer;
     font-size: 18px;
     line-height: 1;
     opacity: .9;
@@ -705,7 +702,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
         padding: 0 16px;
     }
 
-    .topbar-icon {
+    .topbar-decoration {
         display: none;
     }
 

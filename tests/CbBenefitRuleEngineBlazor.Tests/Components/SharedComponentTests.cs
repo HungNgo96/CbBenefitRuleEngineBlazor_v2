@@ -3,6 +3,7 @@ using BunitContext = Bunit.TestContext;
 using CbBenefitRuleEngineBlazor.Components.Layout;
 using CbBenefitRuleEngineBlazor.Components.Shared;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CbBenefitRuleEngineBlazor.Tests.Components;
 
@@ -133,28 +134,39 @@ public sealed class SharedComponentTests
     }
 
     [Fact]
-    public void MainLayout_RendersCustomBreadcrumbContent()
+    public void BreadcrumbProvider_UpdatesMainLayoutBreadcrumb_AndClearsOnDispose()
     {
         using var ctx = new BunitContext();
+        ctx.Services.AddScoped<BreadcrumbState>();
 
-        var cut = ctx.RenderComponent<MainLayout>(parameters => parameters
+        var layout = ctx.RenderComponent<MainLayout>();
+        var page = ctx.RenderComponent<BreadcrumbProvider>(parameters => parameters
             .Add(component => component.BreadcrumbContent,
                 (RenderFragment)(builder => builder.AddMarkupContent(
                     0, "<a href=\"/benefit\">C&amp;B Configuration</a><span>›</span><span>Benefit</span>"))));
 
-        cut.Find(".breadcrumb").TextContent.Should().Contain("C&B Configuration");
-        cut.Find(".breadcrumb").TextContent.Should().Contain("Benefit");
-        cut.Find(".breadcrumb").TextContent.Should().NotContain("Workspace");
+        layout.WaitForAssertion(() =>
+        {
+            layout.Find(".breadcrumb").TextContent.Should().Contain("C&B Configuration");
+            layout.Find(".breadcrumb").TextContent.Should().Contain("Benefit");
+            layout.Find(".breadcrumb").TextContent.Should().NotContain("Workspace");
+        });
+
+        page.Instance.Dispose();
+
+        layout.WaitForAssertion(() =>
+            layout.Find(".breadcrumb").TextContent.Should().Contain("Workspace"));
     }
 
     [Fact]
     public void MainLayout_RendersTopbarIconsAsDecorativeElements()
     {
         using var ctx = new BunitContext();
+        ctx.Services.AddScoped<BreadcrumbState>();
 
         var cut = ctx.RenderComponent<MainLayout>();
 
+        cut.FindAll(".topbar-decoration[aria-hidden=\"true\"]").Should().HaveCount(2);
         cut.FindAll("button.topbar-icon").Should().BeEmpty();
-        cut.FindAll(".topbar-icon[aria-hidden=\"true\"]").Should().HaveCount(2);
     }
 }

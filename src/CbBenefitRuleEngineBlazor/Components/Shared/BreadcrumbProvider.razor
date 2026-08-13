@@ -1,0 +1,25 @@
+﻿@implements IDisposable
+@inject BreadcrumbState BreadcrumbState
+
+@ChildContent
+
+@code {
+    [Parameter]
+    public RenderFragment? BreadcrumbContent { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (BreadcrumbContent is null)
+        {
+            BreadcrumbState.Clear(this);
+            return;
+        }
+
+        BreadcrumbState.Set(this, BreadcrumbContent);
+    }
+
+    public void Dispose() => BreadcrumbState.Clear(this);
+}

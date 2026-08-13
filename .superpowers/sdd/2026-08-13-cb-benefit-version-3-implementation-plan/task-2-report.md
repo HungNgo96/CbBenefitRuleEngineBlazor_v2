@@ -145,4 +145,68 @@ Result: diff check passed; no `version_3` changes.
 
 ### Fix commit
 
-- `f1fa998` — `fix: refine task 2 shell review findings`
+- `8668acd` — `fix: refine task 2 shell review findings`
+
+## Round 2 fix report
+
+### Findings addressed
+
+1. Replaced the layout-only breadcrumb parameter path with a scoped `BreadcrumbState` service and `BreadcrumbProvider` page component. Routed pages can wrap their content with the provider and publish contextual breadcrumb fragments; `MainLayout` subscribes to state changes and retains `C&B › Workspace` when no page owns the state. Owner-aware clearing prevents an old page from clearing a newer page's breadcrumb.
+2. Renamed decorative topbar icon styling from `.topbar-icon` to `.topbar-decoration` and removed the pointer cursor, border, and button styling from the non-interactive spans.
+
+### Files changed
+
+- `src/CbBenefitRuleEngineBlazor/Components/Shared/BreadcrumbState.cs`
+- `src/CbBenefitRuleEngineBlazor/Components/Shared/BreadcrumbProvider.razor`
+- `src/CbBenefitRuleEngineBlazor/Components/Layout/MainLayout.razor`
+- `src/CbBenefitRuleEngineBlazor/Program.cs`
+- `src/CbBenefitRuleEngineBlazor/wwwroot/css/app.css`
+- `tests/CbBenefitRuleEngineBlazor.Tests/Components/SharedComponentTests.cs`
+- `.superpowers/sdd/2026-08-13-cb-benefit-version-3-implementation-plan/task-2-report.md`
+
+### TDD and verification commands
+
+```text
+dotnet test tests/CbBenefitRuleEngineBlazor.Tests --filter FullyQualifiedName~SharedComponentTests
+```
+
+Initial red result: compilation failed because `BreadcrumbState` and `BreadcrumbProvider` did not yet exist. After implementation:
+
+```text
+Passed! - Failed: 0, Passed: 11, Skipped: 0, Total: 11
+```
+
+The added test renders `MainLayout`, then a page-level `BreadcrumbProvider` through the shared scoped state and verifies the breadcrumb changes from the fallback to contextual content and returns to fallback when the provider is disposed. It also verifies the decorative icon class is present and inert button markup is absent.
+
+```text
+dotnet test CbBenefitRuleEngineBlazor.sln
+```
+
+Result:
+
+```text
+Passed! - Failed: 0, Passed: 12, Skipped: 0, Total: 12
+```
+
+```text
+dotnet build CbBenefitRuleEngineBlazor.sln
+```
+
+Result:
+
+```text
+Build succeeded.
+0 Warning(s)
+0 Error(s)
+```
+
+```text
+git diff --check
+git status --short -- version_3
+```
+
+Result: diff check passed; no `version_3` changes.
+
+### Fix commit
+
+- `aaa1969` — `fix: make breadcrumbs page-contextual`
