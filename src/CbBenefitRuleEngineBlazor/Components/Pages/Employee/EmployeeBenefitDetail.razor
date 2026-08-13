@@ -1,5 +1,7 @@
 @page "/employee-benefit/{EmployeeId:guid}"
 @using System.Globalization
+@using System.ComponentModel.DataAnnotations
+@using CbBenefitRuleEngineBlazor.Application.Validation
 @using CbBenefitRuleEngineBlazor.Application.Abstractions
 @using EmployeeBenefitEntity = CbBenefitRuleEngineBlazor.Domain.Entities.EmployeeBenefit
 @using CbBenefitRuleEngineBlazor.Domain.Entities
@@ -49,8 +51,8 @@ else
                 <div class="form-field full-width"><label for="detail-benefit-name">Tên khoản đãi ngộ <span class="required">*</span></label><InputText id="detail-benefit-name" @bind-Value="itemForm.Element" /><ValidationMessage For="@(() => itemForm.Element)" /></div>
                 <div class="form-field"><label for="detail-benefit-start-date">Ngày hiệu lực <span class="required">*</span></label><InputText id="detail-benefit-start-date" type="date" @bind-Value="itemForm.StartDate" /><ValidationMessage For="@(() => itemForm.StartDate)" /></div>
                 <div class="form-field"><label for="detail-benefit-unit">Đơn vị (Benefit Unit)</label><select id="detail-benefit-unit" @bind="itemForm.Currency"><option>VND</option><option>USD</option><option>Gói dịch vụ (Package)</option><option>Ngày (Day)</option></select></div>
-                <div class="form-field"><label for="detail-benefit-amount">Giá trị</label><InputText id="detail-benefit-amount" type="number" @bind-Value="itemForm.Amount" disabled="@(itemForm.ValueType == "Non-Quantifiable")" /></div>
-                <div class="form-field full-width"><label for="detail-benefit-note">Mô tả / Ghi chú</label><InputTextArea id="detail-benefit-note" @bind-Value="itemForm.Note" /></div></div>
+                <div class="form-field"><label for="detail-benefit-amount">Giá trị</label><InputText id="detail-benefit-amount" type="number" @bind-Value="itemForm.Amount" disabled="@(itemForm.ValueType == "Non-Quantifiable")" /><ValidationMessage For="@(() => itemForm.Amount)" /></div>
+                <div class="form-field full-width"><label for="detail-benefit-note">Mô tả / Ghi chú</label><InputTextArea id="detail-benefit-note" @bind-Value="itemForm.Note" /><ValidationMessage For="@(() => itemForm.Note)" /></div></div>
             <div class="form-actions"><button class="btn btn-secondary" type="button" @onclick="CloseFormAsync">Hủy</button><button class="btn btn-primary" type="submit">Lưu</button></div>
         </EditForm>
     </ChildContent>
@@ -89,11 +91,29 @@ else
     };
     private static void AddTableCell(RenderTreeBuilder builder, ref int sequence, string? value) { builder.OpenElement(sequence++, "td"); builder.AddContent(sequence++, value ?? "—"); builder.CloseElement(); }
 
-    private sealed class ItemFormModel
+    private sealed class ItemFormModel : IValidatableObject
     {
         [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Name is required.")] public string? Element { get; set; }
         [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Effective date is required.")] public string? StartDate { get; set; }
         public string ValueType { get; set; } = "Cash"; public string Currency { get; set; } = "VND"; public string? Amount { get; set; } public string? Note { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            var benefit = new EmployeeBenefitEntity
+            {
+                Type = "Benefit",
+                ValueType = ValueType,
+                Amount = decimal.TryParse(Amount, out var amount) ? amount : 0,
+                Note = Note
+            };
+            var validationError = EmployeeBenefitValidation.ValidateBenefit(benefit);
+            if (validationError is not null)
+            {
+                var memberName = ValueType == "Non-Quantifiable" ? nameof(Note) : nameof(Amount);
+                yield return new ValidationResult(validationError, [memberName]);
+            }
+        }
+
         public EmployeeBenefitEntity ToEntity(string employeeId) => new EmployeeBenefitEntity { EmployeeId = employeeId, Element = Element?.Trim() ?? string.Empty, ElementCode = Element?.Trim() ?? string.Empty, ValueType = ValueType, Currency = Currency, Amount = decimal.TryParse(Amount, out var amount) ? amount : 0, Note = Note?.Trim(), Type = "Benefit", EffectiveStartDate = DateOnly.TryParseExact(StartDate, "yyyy-MM-dd", out var date) ? date : null, Status = RecordStatus.Active };
     }
 }

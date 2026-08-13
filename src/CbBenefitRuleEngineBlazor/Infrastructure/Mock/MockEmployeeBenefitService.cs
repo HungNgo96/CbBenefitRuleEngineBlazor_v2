@@ -2,6 +2,7 @@ using CbBenefitRuleEngineBlazor.Application.Abstractions;
 using CbBenefitRuleEngineBlazor.Application.Contracts;
 using CbBenefitRuleEngineBlazor.Domain.Entities;
 using CbBenefitRuleEngineBlazor.Domain.Enums;
+using CbBenefitRuleEngineBlazor.Application.Validation;
 
 namespace CbBenefitRuleEngineBlazor.Infrastructure.Mock;
 
@@ -77,6 +78,12 @@ public sealed class MockEmployeeBenefitService : IEmployeeBenefitService
                 throw new InvalidOperationException("Element is required.");
             }
 
+            var validationError = EmployeeBenefitValidation.ValidateBenefit(item);
+            if (validationError is not null)
+            {
+                throw new InvalidOperationException(validationError);
+            }
+
             var saved = CopyBenefit(item, employee);
             var index = _store.EmployeeBenefits.FindIndex(existing => existing.Id == saved.Id && saved.Id != Guid.Empty);
             if (index >= 0)
@@ -108,6 +115,14 @@ public sealed class MockEmployeeBenefitService : IEmployeeBenefitService
             if (parameter is null)
             {
                 throw new InvalidOperationException($"Parameter '{item.ParameterCode}' was not found.");
+            }
+
+            var validationError = EmployeeBenefitValidation.ValidateAttributeValue(
+                parameter.DataType ?? ParameterDataType.Text,
+                item.Value);
+            if (validationError is not null)
+            {
+                throw new InvalidOperationException(validationError);
             }
 
             var saved = new EmployeeBenefitAttribute
@@ -227,12 +242,23 @@ public sealed class MockEmployeeBenefitService : IEmployeeBenefitService
         Status = item.Status
     };
 
-    private static string NormalizeValueType(string valueType) => valueType switch
+    private static string NormalizeValueType(string valueType)
     {
-        "NonCash" => "Non-Cash",
-        "NonQuantifiable" => "Non-Quantifiable",
-        _ => string.IsNullOrWhiteSpace(valueType) ? "Cash" : valueType
-    };
+        var normalized = valueType?.Trim();
+        if (string.Equals(normalized, "NonCash", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(normalized, "Non-Cash", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Non-Cash";
+        }
+
+        if (string.Equals(normalized, "NonQuantifiable", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(normalized, "Non-Quantifiable", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Non-Quantifiable";
+        }
+
+        return string.IsNullOrWhiteSpace(normalized) ? "Cash" : normalized;
+    }
 
     private static IReadOnlyList<EmployeeBenefitTrendPoint> CreateTrend(IReadOnlyList<EmployeeBenefit> benefits)
     {

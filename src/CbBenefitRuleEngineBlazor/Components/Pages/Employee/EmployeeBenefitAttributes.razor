@@ -1,7 +1,9 @@
 @page "/employee-benefit/attributes"
 @page "/employee-benefit/attributes/{EmployeeId:guid}"
+@using System.ComponentModel.DataAnnotations
 @using CbBenefitRuleEngineBlazor.Application.Abstractions
 @using CbBenefitRuleEngineBlazor.Application.Contracts
+@using CbBenefitRuleEngineBlazor.Application.Validation
 @using CbBenefitRuleEngineBlazor.Domain.Entities
 @using CbBenefitRuleEngineBlazor.Domain.Enums
 @using Microsoft.AspNetCore.Components.Rendering
@@ -119,7 +121,11 @@
         form = new AttributeFormModel { EmployeeId = employee is null ? string.Empty : EmployeeKey(employee), StartDate = DateTime.Today.ToString("yyyy-MM-dd"), Status = RecordStatus.Active };
         saveError = string.Empty; isFormOpen = true;
     }
-    private void HandleParameterChanged() { form.Value = string.Empty; }
+    private void HandleParameterChanged()
+    {
+        form.Value = string.Empty;
+        form.DataType = SelectedParameter?.DataType;
+    }
     private Task CloseFormAsync() { isFormOpen = false; saveError = string.Empty; return Task.CompletedTask; }
     private async Task SaveAttributeAsync()
     {
@@ -130,7 +136,7 @@
     private static string EmployeeKey(Employee employee) => employee.EmployeeId ?? employee.EmployeeCode;
     private static void AddCell(RenderTreeBuilder builder, ref int sequence, string? value) { builder.OpenElement(sequence++, "td"); builder.AddContent(sequence++, string.IsNullOrWhiteSpace(value) ? "—" : value); builder.CloseElement(); }
 
-    private sealed class AttributeFormModel
+    private sealed class AttributeFormModel : IValidatableObject
     {
         [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Employee is required.")] public string? EmployeeId { get; set; }
         [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Start Date is required.")] public string? StartDate { get; set; }
@@ -139,6 +145,20 @@
         [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Attribute value is required.")] public string? Value { get; set; }
         public string? Note { get; set; }
         public RecordStatus Status { get; set; } = RecordStatus.Active;
+        public ParameterDataType? DataType { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (DataType is not null)
+            {
+                var validationError = EmployeeBenefitValidation.ValidateAttributeValue(DataType.Value, Value);
+                if (validationError is not null)
+                {
+                    yield return new ValidationResult(validationError, [nameof(Value)]);
+                }
+            }
+        }
+
         public EmployeeBenefitAttribute ToEntity(ParameterDefinition? parameter) => new()
         {
             EmployeeId = EmployeeId?.Trim() ?? string.Empty, ParameterCode = ParameterCode?.Trim() ?? string.Empty, ParameterName = parameter?.Name ?? string.Empty,

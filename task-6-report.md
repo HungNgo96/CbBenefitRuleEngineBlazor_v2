@@ -23,3 +23,15 @@ Implemented Task 6 against the `version_3` prototypes.
 ## Concerns
 - The service remains mock/in-memory by design; no persistence or API integration is included in Task 6.
 - Detail trend values are explicitly presentation mock data, matching the prototype requirement.
+
+## Round 1 Validation Fix
+- Added shared application-boundary validation for monetary amounts, Parameter DataType-compatible attribute values, and Non-Quantifiable descriptions.
+- Added UI validation to `EmployeeBenefitForm`, the Employee Detail add-item form, and `EmployeeBenefitAttributes` before callbacks invoke save operations.
+- Added service-boundary rejection in `MockEmployeeBenefitService` so invalid requests cannot be persisted through direct calls.
+- Updated Non-Quantifiable mock seed records with explicit descriptions.
+- Added regression coverage for invalid positive amounts, missing descriptions, invalid Integer/Boolean/Decimal/Date values, UI validation, and valid monetary/non-quantifiable/attribute paths.
+
+### Round 1 Verification
+- Focused Employee page tests: **14 passed**.
+- Full test suite: **65 passed, 0 failed**.
+- Solution build: **0 warnings, 0 errors**.

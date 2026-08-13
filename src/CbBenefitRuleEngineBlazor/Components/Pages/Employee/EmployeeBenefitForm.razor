@@ -1,4 +1,5 @@
 @using System.ComponentModel.DataAnnotations
+@using CbBenefitRuleEngineBlazor.Application.Validation
 @using EmployeeBenefitEntity = CbBenefitRuleEngineBlazor.Domain.Entities.EmployeeBenefit
 @using CbBenefitRuleEngineBlazor.Domain.Entities
 @using CbBenefitRuleEngineBlazor.Domain.Enums
@@ -127,7 +128,7 @@
 
     private static string EmployeeKey(Employee employee) => employee.EmployeeId ?? employee.EmployeeCode;
 
-    private sealed class EmployeeBenefitFormModel
+    private sealed class EmployeeBenefitFormModel : IValidatableObject
     {
         public Guid Id { get; init; }
         [Required(ErrorMessage = "Employee is required.")] public string? EmployeeId { get; set; }
@@ -149,6 +150,16 @@
             ElementCode = model?.ElementCode ?? string.Empty, Amount = model?.Amount.ToString("0.##"), Currency = model?.Currency ?? "VND",
             HaveDecision = model?.HaveDecision ?? false, Note = model?.Note, Status = model?.Status ?? RecordStatus.Active
         };
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (!EmployeeBenefitValidation.IsPositiveAmount(Amount))
+            {
+                yield return new ValidationResult(
+                    "Amount must be a positive number for monetary Benefit/Compensation entries.",
+                    [nameof(Amount)]);
+            }
+        }
 
         public EmployeeBenefitEntity ToEntity()
         {

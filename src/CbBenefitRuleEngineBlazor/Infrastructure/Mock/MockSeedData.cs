@@ -142,8 +142,8 @@ public static class MockSeedData
         NewEmployeeBenefit("FE-2204", "KPI001", "Thưởng KPI", "Cash", 4_500_000m, "Thưởng", "VND"),
         NewEmployeeBenefit("FE-2204", "B-FPTCARE", "FPTcare – Bảo hiểm sức khỏe", "Non-Cash", 12_000_000m, "Bảo hiểm", "Gói dịch vụ (Package)"),
         NewEmployeeBenefit("FE-2204", "B-VOUCHER", "Voucher quà tặng", "Non-Cash", 2_150_000m, "Phúc lợi", "VND"),
-        NewEmployeeBenefit("FE-2204", "WELL001", "Wellness Day", "Non-Quantifiable", 0m, "Phúc lợi", "Ngày (Day)"),
-        NewEmployeeBenefit("FE-2204", "FLEX001", "Làm việc linh hoạt", "Non-Quantifiable", 0m, "Phúc lợi", "Ngày (Day)"),
+        NewEmployeeBenefit("FE-2204", "WELL001", "Wellness Day", "Non-Quantifiable", 0m, "Phúc lợi", "Ngày (Day)", "01 ngày nghỉ có lương mỗi quý để chăm sóc sức khỏe tinh thần."),
+        NewEmployeeBenefit("FE-2204", "FLEX001", "Làm việc linh hoạt", "Non-Quantifiable", 0m, "Phúc lợi", "Ngày (Day)", "Được đăng ký làm việc từ xa tối đa 2 ngày mỗi tuần."),
         NewEmployeeBenefit("FE-1987", "KPI001", "Thưởng KPI", "Cash", 5_000_000m, "Thưởng", "VND"),
         NewEmployeeBenefit("FE-1987", "B-FPTCARE", "FPTcare – Bảo hiểm sức khỏe", "Non-Cash", 4_000_000m, "Bảo hiểm", "Gói dịch vụ (Package)"),
         NewEmployeeBenefit("FS-3312", "BASE001", "Lương cơ bản", "Cash", 18_200_000m, "Lương", "VND"),
@@ -168,11 +168,11 @@ public static class MockSeedData
 
     private static EmployeeBenefit NewEmployeeBenefit(
         string employeeId, string elementCode, string element, string valueType,
-        decimal amount, string type, string unit) => new()
+        decimal amount, string type, string unit, string? note = null) => new()
     {
         Id = Guid.NewGuid(), EmployeeId = employeeId, ElementCode = elementCode, Element = element,
         Type = type == "Thưởng" ? "Compensation" : "Benefit", ValueType = valueType, Amount = amount,
-        Currency = "VND", Note = type, EffectiveStartDate = new DateOnly(2026, 1, 1),
+        Currency = "VND", Note = note ?? type, EffectiveStartDate = new DateOnly(2026, 1, 1),
         EffectiveEndDate = new DateOnly(2026, 12, 31), Status = RecordStatus.Active
     };
 
