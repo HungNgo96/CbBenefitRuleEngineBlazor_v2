@@ -41,3 +41,17 @@ A read-only review was performed against the Task 5 brief. Review findings for s
 
 - The existing `ICatalogService` returns entities rather than an explicit operation-result type, so expected save failures are surfaced by the mock service as `InvalidOperationException` and displayed by the page form.
 - Parameter `DataType` is now nullable in the domain entity so the service can distinguish an omitted Value data type from an explicitly selected Text type; Boolean saves normalize a missing type to Boolean.
+
+## Round 1 Important Fix — Element Mapping Table
+
+- Added `ElementMapping.DataType` and propagated it through form, seed, normalization, and copy paths without changing `ICatalogService`.
+- Added prototype-aligned `Data type` and `Ghi chú` table columns to `ElementMapping.razor`.
+- Seeded mapping data types (`Text`) and a representative note (`PR_105 source confirmed`) to verify persisted values render.
+- Added regression test `ElementMappingPage_RendersPrototypeDataTypeAndNoteColumns`.
+- Confirmed no `version_3` files were modified.
+
+Additional verification:
+
+- Focused ConfigurationPageTests: **16 passed, 0 failed**
+- Full test suite: **51 passed, 0 failed**
+- Solution build: **0 warnings, 0 errors**

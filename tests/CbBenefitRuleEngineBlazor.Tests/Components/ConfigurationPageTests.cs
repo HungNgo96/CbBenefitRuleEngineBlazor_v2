@@ -254,6 +254,21 @@ public sealed class ConfigurationPageTests
     }
 
     [Fact]
+    public void ElementMappingPage_RendersPrototypeDataTypeAndNoteColumns()
+    {
+        using var ctx = CreateContext();
+        var cut = ctx.RenderComponent<CbBenefitRuleEngineBlazor.Components.Pages.Configuration.ElementMapping>();
+
+        cut.WaitForAssertion(() =>
+        {
+            cut.Markup.Should().Contain("Data type");
+            cut.Markup.Should().Contain("Ghi chú");
+            cut.Markup.Should().Contain("Text");
+            cut.Markup.Should().Contain("PR_105 source confirmed");
+        });
+    }
+
+    [Fact]
     public void ElementMappingPage_SearchShowsSeededCriteria()
     {
         using var ctx = CreateContext();

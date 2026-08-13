@@ -68,7 +68,7 @@
     {
         var sequence = 0;
         builder.OpenElement(sequence++, "tr");
-        foreach (var heading in new[] { "Criteria", "Criteria Name", "Source Module", "Value Type", "Value Source", "Status", "Actions" })
+        foreach (var heading in new[] { "Criteria", "Criteria Name", "Source Module", "Data type", "Value Type", "Value Source", "Status", "Ghi chú", "Actions" })
         {
             builder.OpenElement(sequence++, "th");
             builder.AddContent(sequence++, heading);
@@ -84,6 +84,7 @@
         AddCell(builder, ref sequence, item.CriteriaCode, "code");
         AddCell(builder, ref sequence, item.CriteriaName);
         AddCell(builder, ref sequence, GetSourceModule(item.CriteriaCode));
+        AddCell(builder, ref sequence, item.DataType);
         AddCell(builder, ref sequence, FormatValueType(item.ValueType));
         AddCell(builder, ref sequence, FormatValueSource(item));
         builder.OpenElement(sequence++, "td");
@@ -91,6 +92,7 @@
             ? "<span class=\"status-badge success\">Active</span>"
             : "<span class=\"status-badge neutral\">Inactive</span>");
         builder.CloseElement();
+        AddCell(builder, ref sequence, item.Note);
         builder.OpenElement(sequence++, "td");
         builder.AddAttribute(sequence++, "class", "table-actions");
         builder.OpenElement(sequence++, "button");

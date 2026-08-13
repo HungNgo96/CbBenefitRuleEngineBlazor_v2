@@ -7,6 +7,7 @@ public sealed class ElementMapping
     public Guid Id { get; init; }
     public string CriteriaCode { get; init; } = string.Empty;
     public string? CriteriaName { get; init; }
+    public string? DataType { get; init; }
     public string? ValueType { get; init; }
     public string? Picklist { get; init; }
     public string? Module { get; init; }

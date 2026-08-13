@@ -143,7 +143,7 @@ public sealed class MockCatalogService : ICatalogService
         lock (_store.SyncRoot)
         {
             return Task.FromResult(Page(_store.ElementMappings, query, item =>
-                $"{item.CriteriaCode} {item.CriteriaName} {item.ValueType} {item.Picklist} {item.Module} {item.Function}"));
+                $"{item.CriteriaCode} {item.CriteriaName} {item.DataType} {item.ValueType} {item.Picklist} {item.Module} {item.Function} {item.Note}"));
         }
     }
 
@@ -204,6 +204,7 @@ public sealed class MockCatalogService : ICatalogService
             Id = item.Id,
             CriteriaCode = item.CriteriaCode.Trim(),
             CriteriaName = item.CriteriaName?.Trim(),
+            DataType = item.DataType?.Trim(),
             ValueType = valueType,
             Picklist = valueType == "Picklist" ? item.Picklist?.Trim() : null,
             Module = valueType == "ModuleCategory" ? item.Module?.Trim() : null,
@@ -381,6 +382,7 @@ public sealed class MockCatalogService : ICatalogService
         Id = id,
         CriteriaCode = item.CriteriaCode,
         CriteriaName = item.CriteriaName,
+        DataType = item.DataType,
         ValueType = item.ValueType,
         Picklist = item.Picklist,
         Module = item.Module,

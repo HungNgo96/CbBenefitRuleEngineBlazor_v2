@@ -116,14 +116,14 @@ public static class MockSeedData
 
     public static IReadOnlyList<ElementMapping> CreateElementMappings() => new[]
     {
-        NewMapping("CTY", "FunctionScreen", "HR", "Job Data"),
-        NewMapping("PHONGBAN", "FunctionScreen", "HR", "Job Data"),
-        NewMapping("CAPBAC", "Picklist", null, null, "Danh mục Cấp bậc (Grade)"),
-        NewMapping("LOAI_NV", "FunctionScreen", "HR", "Manage Employee Group"),
-        NewMapping("TINHTRANG_HN", "Picklist", null, null, "Danh mục Tình trạng hôn nhân"),
-        NewMapping("LOAI_HD", "Picklist", null, null, "Danh mục Loại hợp đồng"),
-        NewMapping("NHOM_LUONG", "Picklist", null, null, "Danh mục Pay Group"),
-        NewMapping("DIA_DIEM", "FunctionScreen", "HR", "Job Data")
+        NewMapping("CTY", "Text", "FunctionScreen", "HR", "Job Data", note: "PR_105 source confirmed"),
+        NewMapping("PHONGBAN", "Text", "FunctionScreen", "HR", "Job Data"),
+        NewMapping("CAPBAC", "Text", "Picklist", null, null, "Danh mục Cấp bậc (Grade)"),
+        NewMapping("LOAI_NV", "Text", "FunctionScreen", "HR", "Manage Employee Group"),
+        NewMapping("TINHTRANG_HN", "Text", "Picklist", null, null, "Danh mục Tình trạng hôn nhân"),
+        NewMapping("LOAI_HD", "Text", "Picklist", null, null, "Danh mục Loại hợp đồng"),
+        NewMapping("NHOM_LUONG", "Text", "Picklist", null, null, "Danh mục Pay Group"),
+        NewMapping("DIA_DIEM", "Text", "FunctionScreen", "HR", "Job Data")
     }.Select(WithId).ToArray();
 
     public static IReadOnlyList<Employee> CreateEmployees() => new[]
@@ -147,10 +147,12 @@ public static class MockSeedData
 
     private static ElementMapping NewMapping(
         string criteriaCode,
+        string dataType,
         string valueType,
         string? module,
         string? function,
-        string? picklist = null) => new()
+        string? picklist = null,
+        string? note = null) => new()
     {
         CriteriaCode = criteriaCode,
         CriteriaName = criteriaCode switch
@@ -165,10 +167,12 @@ public static class MockSeedData
             "DIA_DIEM" => "Địa điểm làm việc",
             _ => criteriaCode
         },
+        DataType = dataType,
         ValueType = valueType,
         Module = module,
         Function = function,
         Picklist = picklist,
+        Note = note,
         Status = RecordStatus.Active
     };
 
@@ -259,6 +263,7 @@ public static class MockSeedData
         Id = Guid.NewGuid(),
         CriteriaCode = item.CriteriaCode,
         CriteriaName = item.CriteriaName,
+        DataType = item.DataType,
         ValueType = item.ValueType,
         Picklist = item.Picklist,
         Module = item.Module,
